@@ -1,0 +1,28 @@
+# Motivation - Why Space-Time?
+
+## Leveraging Dependence
+
+Establish why time series or spatial models alone are insufficient.
+
+**Questions to motivate:** What is observed? What evolves? What is the inferential target? 
+
+Begin with a visual: maps of monthly tropical Pacific SST anomalies at several times. Ask:
+
+Given observations through the current month, what will the SST anomaly field look like several months from now, and how uncertain are we?
+
+## Core Components of Space-Time Models
+
+ - Dependence across space and time.
+ - A distinction between the physical system and measurements of it.
+ - Forecasting an evolving, only partially observed process.
+ - Different sources of uncertainty.
+
+Some additional thoughts:
+Possible examples include tropical ocean winds, ecological spread, air pollution, or disease incidence. For concrete literature starting points, you might look at Wikle et al. (2001) on tropical ocean surface winds and Wikle (2003) on ecological spread, alongside examples from the textbook.
+
+
+## Course Application
+
+**Forecast monthly SST anomalies in a tropical Pacific region.**
+
+We will use the SST forecast to compute the Niño 3.4 index and compare to the current NOAA estimate.

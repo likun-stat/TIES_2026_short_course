@@ -1,0 +1,20 @@
+# Data Model
+
+## The data
+
+Start with the generic mapping
+
+\begin{align}
+\mathbf y_t=\mathbf H_t\mathbf x_t+\boldsymbol\varepsilon_t,
+\qquad
+\boldsymbol\varepsilon_t\sim N(\mathbf 0,\mathbf R_t).
+\end{align}
+
+Discuss what $\mathbf{H}_t$ doess: can select observed locations, aggregate a fine-scale process, or map one spatial support to another. For missing observations, it can select the observed entries at each time.Use a compact comparison rather than deriving every case:
+
+**Continuous measurements**: Gaussian, perhaps with nonconstant variance.
+**Counts**: Poisson or negative binomial, with an exposure or offset.
+**Binary outcomes**: Bernoulli with a link function.
+
+
+**Application**: Gaussian observations of SST anomalies on a common ocean grid. If you want no missing data in class, prepare a fixed set of ocean locations that are complete over the chosen period; don’t imply that SST datasets are universally complete. One useful discussion point: if the input is an already gridded SST analysis, the “observation error” in your tutorial is a simplified representation of uncertainty in that product, not necessarily raw instrument error.

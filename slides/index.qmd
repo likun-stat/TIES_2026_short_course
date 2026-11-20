@@ -12,8 +12,18 @@ date: 2026-12-08
 format: revealjs
 ---
 
-{{< include _01-intro.qmd >}}
+{{< include _00_course_goals.qmd >}}
 
-{{< include _02-bayes-overview.qmd >}}
+{{< include _01_motivation.qmd >}}
 
-{{< include _03-data-model.qmd >}}
+{{< include _02_hierarchical_modeling.qmd >}}
+
+{{< include _03_data_model_.qmd >}}
+
+{{< include _04_process_model.qmd >}}
+
+{{< include _05_parameter_model.qmd >}}
+
+{{< include _06_estimation.qmd >}}
+
+{{< include _07_worked_example.qmd >}}

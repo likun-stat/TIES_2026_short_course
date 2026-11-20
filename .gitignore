@@ -1,3 +1,8 @@
+# ---------- Project Specific ----------
+data/*.nc
+!data/*_1deg.nc
+
+
 # ---------- Quarto ----------
 /.quarto/
 # _output/                 # remove this line if you use output-dir: docs
@@ -48,4 +53,6 @@ dist/
 # data/*
 # !data/.gitkeep
 # results/*
-# !results/.gitkeep
+# !results/.gitkeepenv/
+
+/env/

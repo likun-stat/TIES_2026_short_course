@@ -443,7 +443,7 @@
 
   <meta name="author" content="Likun Zhang">
   <meta name="author" content="Joshua S. North">
-  <meta name="dcterms.date" content="2026-08-01">
+  <meta name="dcterms.date" content="2026-12-08">
   <title>TIES 2026 Short Course</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1016,27 +1016,60 @@ Joshua S. North
     </div>
 </div>
 
-  <p class="date">2026-08-01</p>
+  <p class="date">2026-12-08</p>
 </section>
+<section id="course-goals" class="title-slide slide level1 center">
+<h1>Course goals</h1>
+<p>By the end of the course, students should be able to:</p>
+<ol type="1">
+<li>Express a spatio-temporal problem as a data model, process model, and parameter model.</li>
+<li>Explain how observation error, process variability, and parameter uncertainty affect forecasts.</li>
+<li>Specify a simple dynamic model for spatial SST anomalies.</li>
+<li>Fit or run that model and generate forecasts with uncertainty.</li>
+<li>Evaluate forecasts against simple baselines without leaking information from the test period.</li>
+</ol>
+</section>
+
 <section>
-<section id="introduction-motivation" class="title-slide slide level1 center">
-<h1>Introduction / Motivation</h1>
+<section id="motivation---why-space-time" class="title-slide slide level1 center">
+<h1>Motivation - Why Space-Time?</h1>
 
 </section>
-<section id="course-goals" class="slide level2">
-<h2>Course goals</h2>
+<section id="leveraging-dependence" class="slide level2">
+<h2>Leveraging Dependence</h2>
+<p>Establish why time series or spatial models alone are insufficient.</p>
+<p><strong>Questions to motivate:</strong> What is observed? What evolves? What is the inferential target?</p>
+<p>Begin with a visual: maps of monthly tropical Pacific SST anomalies at several times. Ask:</p>
+<p>Given observations through the current month, what will the SST anomaly field look like several months from now, and how uncertain are we?</p>
 </section>
-<section id="application-areas" class="slide level2">
-<h2>Application areas</h2>
+<section id="core-components-of-space-time-models" class="slide level2">
+<h2>Core Components of Space-Time Models</h2>
+<ul>
+<li>Dependence across space and time.</li>
+<li>A distinction between the physical system and measurements of it.</li>
+<li>Forecasting an evolving, only partially observed process.</li>
+<li>Different sources of uncertainty.</li>
+</ul>
+<p>Some additional thoughts: Possible examples include tropical ocean winds, ecological spread, air pollution, or disease incidence. For concrete literature starting points, you might look at Wikle et al. (2001) on tropical ocean surface winds and Wikle (2003) on ecological spread, alongside examples from the textbook.</p>
+</section>
+<section id="course-application" class="slide level2">
+<h2>Course Application</h2>
+<p><strong>Forecast monthly SST anomalies in a tropical Pacific region.</strong></p>
+<p>We will use the SST forecast to compute the Niño 3.4 index and compare to the current NOAA estimate.</p>
 </section></section>
 <section>
-<section id="bayesian-analysis-overview" class="title-slide slide level1 center">
-<h1>Bayesian Analysis Overview</h1>
+<section id="what-is-a-bayesian-hierarchical-model" class="title-slide slide level1 center">
+<h1>What is a Bayesian Hierarchical Model?</h1>
 
 </section>
-<section id="bayes-theorem" class="slide level2">
-<h2>Bayes’ theorem</h2>
+<section id="bayesian-hierarchical-model-bhm" class="slide level2">
+<h2>Bayesian Hierarchical Model (BHM)</h2>
 <p><span class="math display">\[ p(\theta \mid y) \propto p(y \mid \theta)\, p(\theta) \]</span></p>
+</section>
+<section id="space-time-formulation" class="slide level2">
+<h2>Space-Time Formulation</h2>
+<p>Let <span class="math inline">\(\mathbf{y_t}\)</span> denote observations, <span class="math inline">\(\mathbf{x_t}\)</span> the latent state, and <span class="math inline">\(\boldsymbol{\theta}\)</span> the parameters.</p>
+<p><span class="math display">\[p(\mathbf y_{1:T},\mathbf x_{1:T},\boldsymbol\theta) = p(\mathbf y_{1:T}\mid\mathbf x_{1:T},\boldsymbol\theta)\, p(\mathbf x_{1:T}\mid\boldsymbol\theta)\, p(\boldsymbol\theta).\]</span></p>
 </section></section>
 <section>
 <section id="data-model" class="title-slide slide level1 center">
@@ -1044,6 +1077,47 @@ Joshua S. North
 
 </section>
 <section id="the-data" class="slide level2">
+<h2>The data</h2>
+<p>Start with the generic mapping</p>
+<p><span class="math display">\[\begin{align}
+\mathbf y_t=\mathbf H_t\mathbf x_t+\boldsymbol\varepsilon_t,
+\qquad
+\boldsymbol\varepsilon_t\sim N(\mathbf 0,\mathbf R_t).
+\end{align}\]</span></p>
+<p>Discuss what <span class="math inline">\(\mathbf{H}_t\)</span> doess: can select observed locations, aggregate a fine-scale process, or map one spatial support to another. For missing observations, it can select the observed entries at each time.Use a compact comparison rather than deriving every case:</p>
+<p><strong>Continuous measurements</strong>: Gaussian, perhaps with nonconstant variance. <strong>Counts</strong>: Poisson or negative binomial, with an exposure or offset. <strong>Binary outcomes</strong>: Bernoulli with a link function.</p>
+<p><strong>Application</strong>: Gaussian observations of SST anomalies on a common ocean grid. If you want no missing data in class, prepare a fixed set of ocean locations that are complete over the chosen period; don’t imply that SST datasets are universally complete. One useful discussion point: if the input is an already gridded SST analysis, the “observation error” in your tutorial is a simplified representation of uncertainty in that product, not necessarily raw instrument error.</p>
+</section></section>
+<section>
+<section id="data-model-1" class="title-slide slide level1 center">
+<h1>Data Model</h1>
+
+</section>
+<section id="the-data-1" class="slide level2">
+<h2>The data</h2>
+</section></section>
+<section>
+<section id="data-model-2" class="title-slide slide level1 center">
+<h1>Data Model</h1>
+
+</section>
+<section id="the-data-2" class="slide level2">
+<h2>The data</h2>
+</section></section>
+<section>
+<section id="data-model-3" class="title-slide slide level1 center">
+<h1>Data Model</h1>
+
+</section>
+<section id="the-data-3" class="slide level2">
+<h2>The data</h2>
+</section></section>
+<section>
+<section id="data-model-4" class="title-slide slide level1 center">
+<h1>Data Model</h1>
+
+</section>
+<section id="the-data-4" class="slide level2">
 <h2>The data</h2>
 
 </section></section>

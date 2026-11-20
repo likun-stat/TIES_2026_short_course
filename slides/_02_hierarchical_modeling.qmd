@@ -1,0 +1,12 @@
+# What is a Bayesian Hierarchical Model?
+
+## Bayesian Hierarchical Model (BHM)
+
+$$ p(\theta \mid y) \propto p(y \mid \theta)\, p(\theta) $$
+
+
+## Space-Time Formulation
+
+Let $\mathbf{y_t}$ denote observations, $\mathbf{x_t}$ the latent state, and $\boldsymbol{\theta}$ the parameters.
+
+$$p(\mathbf y_{1:T},\mathbf x_{1:T},\boldsymbol\theta) = p(\mathbf y_{1:T}\mid\mathbf x_{1:T},\boldsymbol\theta)\, p(\mathbf x_{1:T}\mid\boldsymbol\theta)\, p(\boldsymbol\theta).$$
