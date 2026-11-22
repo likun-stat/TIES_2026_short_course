@@ -56,3 +56,8 @@ dist/
 # !results/.gitkeepenv/
 
 /env/
+
+# CmdStanPy outputs and compiled models
+results/stan_fit/
+stan/*
+!stan/*.stan
