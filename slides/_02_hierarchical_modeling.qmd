@@ -1,11 +1,67 @@
 # What is a Bayesian Hierarchical Model?
 
+
+## Basic Probability Theory
+
+Let $[A]$ and $[A|B]$ denote the marginal and conditional probability distributions, respectfully.
+
+<br>
+
+**Joint Distribution**: $[A, B] = [A \mid B] [B]$
+
+<br>
+
+**Law of Total Probability**: $[A] = \int [A \mid B] [B] dB$
+
+<br>
+
+**Bayes' Theorem**: $[B \mid A] = \frac{[A \mid B] [B]}{\int [A \mid B] [B] dB} = \frac{[A \mid B] [B]}{[A]}$
+
+
 ## Bayesian Hierarchical Model (BHM)
 
-$$ p(\theta \mid y) \propto p(y \mid \theta)\, p(\theta) $$
+The classic BHM ^[Berliner, M. L. *Hierarchical Bayesian time-series models*. In *Maximum Entropy and Bayesian Methods*, pages 15-22. Kluwer Academic Publishers, Dordrecht, NL, 1996.] consists of three levels:
 
+$$
+\begin{align*}
+    & \text{Data model:}        \quad && [Z \mid Y, \theta] \\
+    & \text{Process model:}     \quad && [Y \mid \theta] \\
+    & \text{Parameter model:}   \quad && [\theta].
+\end{align*}
+$$
+
+The joint distribution is $[Z, Y, \theta] = [Z \mid Y, \theta][Y \mid \theta][\theta]$.
+
+
+::: aside
+Sometimes we have $[Z \mid Y, \theta_D]$ and $[Y \mid \theta_P]$ where $\theta = \{\theta_D, \theta_P\}$.
+:::
+
+## Bayesian Hierarchical Model (BHM)
+
+Interest is generally on the *posterior distribution* of $Y$ and $\theta$ given the data $Z$.
+From Bayes' Theorem,
+
+$$
+\begin{align*}
+    [Y, \theta \mid Z] & = \frac{[Z \mid Y, \theta][Y \mid \theta][\theta]}{\int \int [Z \mid Y, \theta][Y \mid \theta][\theta] dY d\theta} \\
+    & = \frac{[Z \mid Y, \theta][Y \mid \theta][\theta]}{[Z]} \\
+    & \propto [Z \mid Y, \theta][Y \mid \theta][\theta].
+\end{align*}
+$$
+
+
+
+
+
+
+
+
+## WORKING STUFF BELOW UNTIL NEXT SECTION
 
 ## Space-Time Formulation
+
+$$ p(\theta \mid y) \propto p(y \mid \theta)\, p(\theta) $$
 
 Let $\mathbf{y_t}$ denote observations, $\mathbf{x_t}$ the latent state, and $\boldsymbol{\theta}$ the parameters.
 

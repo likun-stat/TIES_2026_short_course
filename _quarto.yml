@@ -10,3 +10,10 @@ format:
     theme: default
     slide-number: true
     embed-resources: true
+    fig-dpi: 200
+
+jupyter: python3
+
+execute:
+  echo: false
+  freeze: auto

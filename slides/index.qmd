@@ -10,7 +10,25 @@ author:
     email: jsnowynorth@gmail.com
 date: 2026-12-08
 format: revealjs
+execute:
+  echo: false
+  freeze: false
+  daemon: false
 ---
+
+```{python}
+#| label: setup
+#| include: false
+import sys
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+
+ROOT = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / "_quarto.yml").exists())
+sys.path.insert(0, str(ROOT / "python"))
+
+from Slide_code import *   # data, EOF objects, nino34, and plot_* functions
+```
 
 {{< include _00_course_goals.qmd >}}
 

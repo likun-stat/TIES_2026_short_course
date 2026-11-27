@@ -1,3 +1,16 @@
-# Data Model
+# Process Model
 
-## The data
+## Process Model
+
+
+## Spatial and Temporal EOFs
+
+```{python}
+#| label: eof1
+#| fig-align: center
+#| out-width: 95%
+#| fig-dpi: 200
+fig = plot_eof(0, figsize=(14, 7))
+plt.show()
+```
+

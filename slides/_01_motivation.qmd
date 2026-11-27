@@ -1,4 +1,99 @@
-# Motivation - Why Space-Time?
+
+# Motivation <br> Why Space-Time?
+
+
+
+
+## Spatio-temporal data
+
+ - Not simply a collection of "snapshots" over time
+ - Time and space are inherently related
+ - Need to leverage this relationship/dependence
+ - 
+ - Some examples
+    - Weather & climate
+    - Animal movement
+    - 
+
+## Sea Surface Temperature Anomalies
+
+```{python}
+#| label: la-nina-plot
+#| fig-align: center
+#| out-width: 90%
+#| fig-dpi: 200
+fig = plot_sst_anom(sst_anom, "2010-12", label="La Niña" , show_box=False)
+plt.show()
+```
+
+## Sea Surface Temperature Anomalies
+
+```{python}
+#| label: neutral-plot
+#| fig-align: center
+#| out-width: 90%
+#| fig-dpi: 200
+fig = plot_sst_anom(sst_anom, "2001-12", label="Neutral", show_box=False)
+plt.show()
+```
+
+## Sea Surface Temperature Anomalies
+
+```{python}
+#| label: el-nino-plot
+#| fig-align: center
+#| out-width: 90%
+#| fig-dpi: 200
+fig = plot_sst_anom(sst_anom, "2015-12", label="El Niño", show_box=False)
+plt.show()
+```
+
+
+## The Niño 3.4 Region
+
+```{python}
+#| label: nino-box-plot
+#| fig-align: center
+#| out-width: 90%
+#| fig-dpi: 200
+fig = plot_sst_anom(train, "2015-12", label="El Niño",)
+plt.show()
+```
+
+## The Niño 3.4 Index
+
+```{python}
+#| label: nino-index-plot
+#| fig-align: center
+#| out-width: 100%
+#| fig-dpi: 200
+fig = plot_nino_index(nino34)
+plt.show()
+```
+
+
+## Important things to consider
+
+ - Measurement error in the data
+    - Possible distribution choice?
+    - Correlated errors?
+ - What are the underlying dynamics?
+    - Do we have a conceptual model
+    - What interacts with what?
+    - Are there a set of governing equations?
+
+## How to model SST
+
+ - Let $\boldsymbol{Z}_t \equiv (Z_t(\boldsymbol{s}_1), \ldots, Z_t(\boldsymbol{s}_m))'$ for $m$ ocean grid cells, and $t = 1, \ldots, T$ months
+ - Assume the underlying latent SST process is $\boldsymbol{Y}_t \equiv (Y_t(\boldsymbol{s}_1), \ldots, Y_t(\boldsymbol{s}_m))'$ (no missing data for now)
+ - The process evolves according to some function $Y_t(\boldsymbol{s}) = f(\boldsymbol{\theta}_t, \boldsymbol{X}_t)$ where $\boldsymbol{\theta}_t$ are parameters of interest and $\boldsymbol{X}_t$ are observable information
+
+$$ \prod_t [\boldsymbol{Z}_t | \boldsymbol{Y}_t] [\boldsymbol{Y}_t | f(\boldsymbol{\theta}_t, \boldsymbol{X}_t)] [\boldsymbol{\theta}_t]$$
+
+
+
+## WORKING STUFF BELOW UNTIL NEXT SECTION
+
 
 ## Leveraging Dependence
 
