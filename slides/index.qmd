@@ -45,3 +45,5 @@ from Slide_code import *   # data, EOF objects, nino34, and plot_* functions
 {{< include _06_estimation.qmd >}}
 
 {{< include _07_worked_example.qmd >}}
+
+{{< include _08_eesn_neural_operator.qmd >}}

@@ -1,0 +1,174 @@
+# A Second Process Model: Neural Operators
+
+## From a fixed matrix to a flexible map
+
+We just saw the DSTM's process model:
+
+$$
+\boldsymbol\alpha_{t+\tau} = \mathbf M \boldsymbol\alpha_t + \boldsymbol\eta_t.
+$$
+
+$\mathbf M$ is a single $p\times p$ matrix: the *same linear update*, every
+time, everywhere.
+
+<br>
+
+::: {.fragment}
+**What if the true evolution isn't linear?**
+:::
+
+## From a fixed matrix to a flexible map
+
+The general recipe is to replace the fixed operator with a flexible,
+trainable one:
+
+$$
+Y_t(\mathbf s) = \text{NN}\{Y_{1:(t-1)}(D); \boldsymbol\theta(\mathbf s)\} + \epsilon_t(\mathbf s),
+$$
+
+where $Y_{1:(t-1)}(D)$ is the process's own recent history.
+
+<br>
+
+GRUs, Fourier neural operators, and convolutional integro-difference
+operators are all different choices of "NN" here.
+
+<br>
+
+::: {.fragment}
+Today we'll build one more: an **Echo State Network (ESN)**.
+:::
+
+## What's an Echo State Network?
+
+- A **reservoir**: a big, *random*, nonlinear scrambling of the input
+  history -- not trained at all.
+- Only a simple **linear readout** sits on top of it, fit by ridge
+  regression.
+- That's the whole trick: fitting an ESN is a single closed-form regression.
+  No gradient descent, no iteration, no training loop.
+
+<br>
+
+::: {.fragment}
+Because the reservoir is random, we can draw *many independent* reservoirs.
+Each gives a slightly different forecast -- that spread across reservoirs
+**is** our forecast uncertainty, the same ensemble idea used elsewhere this
+week.
+:::
+
+## Going "deep": stacking reservoirs
+
+```{python}
+#| label: eesn-schematic
+#| fig-align: center
+#| out-width: 90%
+from EESN_slide_code import plot_eesn_schematic
+fig = plot_eesn_schematic()
+plt.show()
+```
+
+Each reservoir compresses its state down to a handful of numbers before
+handing off to the next one. Every layer's summary *also* feeds the final
+prediction directly. The only thing ever trained is the ridge readout.
+
+## Building it for this course's SST task
+
+- **$K=35$ EOFs** -- not guessed. The *same* permutation test from earlier
+  in the course, applied here too.
+- **10-month-ahead, direct forecast** -- trained only on 1979-2025; the last
+  10 pre-2026 months each predict straight through to their own month in
+  2026 (Jan through Oct).
+- **Zero 2026 data used anywhere in fitting** -- a strict version of course
+  goal #5: no leaking information from the test period, even indirectly.
+
+## Tuning it properly
+
+A real grid search, not a guess: depth, reservoir width, how strongly the
+reservoir echoes its own past (spectral radius), and regularization strength,
+all swept together.
+
+<br>
+
+**108** architecture settings $\times$ **5** regularization strengths
+$\times$ **20** random reservoirs each -- picked purely by held-out
+forecast skill (CRPS), not eyeballed defaults.
+
+<br>
+
+::: {.fragment}
+Winner: the *deepest* setting tried (7 layers), a modest reservoir width,
+and almost no regularization at all -- the random-reservoir ensemble was
+already doing the regularizing on its own.
+:::
+
+## Does it work? Forecast skill
+
+```{python}
+#| label: eesn-skill
+#| fig-align: center
+#| out-width: 80%
+from EESN_slide_code import plot_eesn_skill
+fig = plot_eesn_skill()
+plt.show()
+```
+
+Beats a naive "nothing changes" guess at **every one** of the 10 held-out
+months -- and the gap grows the further out we forecast.
+
+## The forecast map, October 2026
+
+```{python}
+#| label: eesn-field-mean
+#| fig-align: center
+#| out-width: 90%
+from EESN_slide_code import plot_eesn_forecast_mean
+fig = plot_eesn_forecast_mean("2026-10")
+plt.show()
+```
+
+## The forecast map, October 2026
+
+```{python}
+#| label: eesn-field-interval
+#| fig-align: center
+#| out-width: 90%
+from EESN_slide_code import plot_eesn_forecast_interval
+fig = plot_eesn_forecast_interval("2026-10")
+plt.show()
+```
+
+## Niño 3.4: the honest picture
+
+```{python}
+#| label: eesn-nino34
+#| fig-align: center
+#| out-width: 80%
+from EESN_slide_code import plot_eesn_nino34
+fig = plot_eesn_nino34()
+plt.show()
+```
+
+2026 became a strong El Niño. Our forecast mean stays nearly flat, and even
+the uncertainty band doesn't fully catch up.
+
+## Niño 3.4: the honest picture
+
+**Why?** By design, this forecast never peeks at *any* 2026 month, even the
+most recent one. That's exactly the discipline course goal #5 asks for --
+but it also means a model trained purely on 1979-2025 history has no way to
+see a once-in-a-generation event coming from 10 months out.
+
+## Takeaway: one template, two process models
+
+|               | DSTM                      | EESN                           |
+|---------------|----------------------------|--------------------------------|
+| Process model | Linear, one matrix $\mathbf M$ | Nonlinear, random reservoir + readout |
+| Fitting       | Bayesian estimation         | Closed-form ridge, many random draws |
+| Flexibility   | Low, fully interpretable    | High, needs real tuning discipline |
+| Uncertainty   | From fitted $\boldsymbol\Sigma_\eta$ | From ensemble spread |
+
+## Takeaway: one template, two process models
+
+**Both** slot into the exact same data model / process model / parameter
+model recipe from Day 1 -- only the process model box changes.
