@@ -9,7 +9,8 @@ author:
     affiliation: Not sure if I can list it
     email: jsnowynorth@gmail.com
 date: 2026-12-08
-format: revealjs
+format: 
+  revealjs
 execute:
   echo: false
   freeze: false
@@ -36,7 +37,7 @@ from Slide_code import *   # data, EOF objects, nino34, and plot_* functions
 
 {{< include _02_hierarchical_modeling.qmd >}}
 
-{{< include _03_data_model_.qmd >}}
+{{< include _03_data_model.qmd >}}
 
 {{< include _04_process_model.qmd >}}
 

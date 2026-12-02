@@ -43,6 +43,7 @@ Vt = Vt * np.sign(Vt[np.arange(Vt.shape[0]), idx])[:, None]
 
 lam = s**2 / (T - 1)
 var_frac = lam / lam.sum()
+cum_var = np.cumsum(var_frac)
 
 # ------------------------------------------------------------- Niño 3.4
 # Box: 5N-5S, 170W-120W (= 190E-240E on the 0-360 longitude scale)
@@ -185,4 +186,36 @@ def plot_eof(k=0, width=14, ts_ratio=0.3, figsize=None, standardize=True):
     ax_ts.set(xlabel="Year",
               ylabel=f"PC {k + 1}" + (" (standardized)" if standardize else ""),
               title=f"Temporal EOF (PC {k + 1})")
+    return fig
+
+
+def plot_scree(K=30, p=None, figsize=(14, 4.5)):
+    """Scree plot (log scale, with error bars) and cumulative variance for the first K EOFs.
+
+    If p is given, mark that number of retained EOFs on both panels.
+    """
+    k = np.arange(1, K + 1)
+
+    fig, axes = plt.subplots(1, 2, figsize=figsize, constrained_layout=True)
+
+    # Error bars: North et al. (1982) rule of thumb, lambda * sqrt(2 / T)
+    axes[0].errorbar(k, var_frac[:K], yerr=var_frac[:K] * np.sqrt(2 / T),
+                     fmt="o-", ms=4)
+    axes[0].set_yscale("log")
+    axes[0].set(xlabel="EOF", ylabel="Fraction of variance", title="Scree plot")
+
+    axes[1].plot(k, cum_var[:K], "o-", ms=4)
+    axes[1].set(xlabel="Number of EOFs", ylabel="Cumulative variance",
+                title="Cumulative variance")
+    axes[1].grid(alpha=0.3)
+
+    if p is not None:
+        for ax in axes:
+            ax.axvline(p, color="C3", ls="--", lw=1.2)
+        axes[1].annotate(
+            f"p = {p}: {100 * cum_var[p - 1]:.1f}% of variance",
+            xy=(p, cum_var[p - 1]), xytext=(15, -35), textcoords="offset points",
+            arrowprops=dict(arrowstyle="->", color="C3"), color="C3",
+            fontsize=13, fontweight="bold",
+        )
     return fig

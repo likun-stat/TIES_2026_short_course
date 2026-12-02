@@ -91,6 +91,39 @@ plt.show()
 $$ \prod_t [\boldsymbol{Z}_t | \boldsymbol{Y}_t] [\boldsymbol{Y}_t | f(\boldsymbol{\theta}_t, \boldsymbol{X}_t)] [\boldsymbol{\theta}_t]$$
 
 
+## Exploratory Methods
+
+
+::: {style="font-size: 0.75em;"}
+
+When doing model building, it is crucial to have a good understanding of the data and underlying patterns.
+
+
+Let $\{Z_t(\boldsymbol{s}): \boldsymbol{s} \in D_s; \, t = 0, 1, \ldots \}$ denote data over some spatial domain $D_s \in \mathbb{R}^{d}$.
+
+ - $d = 1$ single longitude or latitude
+ - $d = 2$: longitude and latitude
+ - $d = 2$: longitude, latitude, and vertical
+
+Spatial locations can be continuous or discrete. Here, $t$ are discrete intervals of continuous time (we are not going to discuss the continuous time formulation) and assumed to have equal spacing (without loss of generality).
+
+::: aside
+$Z_t(\boldsymbol{s})$ can be multivariate: $\boldsymbol{Z}_t(\boldsymbol{s}) \in \mathbb{R}^k$ where $\boldsymbol{Z}_t(\boldsymbol{s}) \equiv (Z_{1t}(\boldsymbol{s}), \ldots, Z_{kt}(\boldsymbol{s}))'$
+:::
+
+:::
+
+
+## Exploratory Methods - Covariance/Correlation
+
+
+
+
+## Exploratory Methods - Empirical Orthogonal Function (EOF)
+
+
+
+
 
 ## WORKING STUFF BELOW UNTIL NEXT SECTION
 
