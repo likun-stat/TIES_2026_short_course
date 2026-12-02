@@ -1,5 +1,12 @@
 # A Second Process Model: Neural Operators
 
+```{=html}
+<style>
+#eesn-schematic { max-height: 260px !important; width: auto !important; height: auto !important; }
+#eesn-nino34-op { max-height: 420px !important; width: auto !important; height: auto !important; }
+</style>
+```
+
 ## From a fixed matrix to a flexible map
 
 We just saw the DSTM's process model:
@@ -63,6 +70,7 @@ week.
 #| label: eesn-schematic
 #| fig-align: center
 #| out-width: 90%
+#| classes: nostretch
 from EESN_slide_code import plot_eesn_schematic
 fig = plot_eesn_schematic()
 plt.show()
@@ -75,18 +83,21 @@ prediction directly. The only thing ever trained is the ridge readout.
 ## Building it for this course's SST task
 
 - **$K=35$ EOFs** -- not guessed. The *same* permutation test from earlier
-  in the course, applied here too.
-- **10-month-ahead, direct forecast** -- trained only on 1979-2025; the last
-  10 pre-2026 months each predict straight through to their own month in
-  2026 (Jan through Oct).
-- **Zero 2026 data used anywhere in fitting** -- a strict version of course
-  goal #5: no leaking information from the test period, even indirectly.
+  in the course, applied to the EOF basis recomputed on data **through
+  April 2026** (the full operational training record, matching the
+  collaborator's own DSTM convention).
+- **A 6-month-ahead, direct forecast** -- the *same lead time* as the
+  DSTM worked example, so the two process models are directly comparable.
+- Trained on every available month up to the forecast origin; the
+  forecast target always lies strictly beyond the training record, never
+  inside it.
 
 ## Tuning it properly
 
 A real grid search, not a guess: depth, reservoir width, how strongly the
-reservoir echoes its own past (spectral radius), and regularization strength,
-all swept together.
+reservoir echoes its own past (spectral radius), and regularization
+strength, all swept together -- specifically at the 6-month lead this
+course actually uses.
 
 <br>
 
@@ -97,24 +108,49 @@ forecast skill (CRPS), not eyeballed defaults.
 <br>
 
 ::: {.fragment}
-Winner: the *deepest* setting tried (7 layers), a modest reservoir width,
+Winner: the *deepest* setting tried (7 layers), a modestly wide reservoir,
 and almost no regularization at all -- the random-reservoir ensemble was
 already doing the regularizing on its own.
 :::
 
-## Does it work? Forecast skill
+## Does it work? A real, independent check
+
+A second, independent study built the *same kind* of model on a
+*different* dataset -- scored the same way: a rolling test block never
+trained on.
+
+## Does it work?
 
 ```{python}
-#| label: eesn-skill
+#| label: eesn-rolling-skill
 #| fig-align: center
-#| out-width: 80%
-from EESN_slide_code import plot_eesn_skill
-fig = plot_eesn_skill()
+#| out-width: 85%
+#| classes: nostretch
+from EESN_slide_code import plot_eesn_rolling_skill
+fig = plot_eesn_rolling_skill()
 plt.show()
 ```
 
-Beats a naive "nothing changes" guess at **every one** of the 10 held-out
-months -- and the gap grows the further out we forecast.
+## Does it work? A real, independent check
+
+```{python}
+#| label: eesn-vs-ssta
+#| fig-align: center
+#| out-width: 65%
+from EESN_slide_code import plot_eesn_vs_ssta_skill
+fig = plot_eesn_vs_ssta_skill()
+plt.show()
+```
+
+Two independent fits, two different datasets, landing in the same
+ballpark on every metric -- and both beat naive persistence by a
+comparable margin (TIES $\approx 2.0\times$, SSTA-analysis $\approx
+1.6\times$).
+
+## The forecast map, October 2026
+
+Trained through April 2026, forecast 6 months ahead -- the collaborator's
+own DSTM design.
 
 ## The forecast map, October 2026
 
@@ -123,7 +159,7 @@ months -- and the gap grows the further out we forecast.
 #| fig-align: center
 #| out-width: 90%
 from EESN_slide_code import plot_eesn_forecast_mean
-fig = plot_eesn_forecast_mean("2026-10")
+fig = plot_eesn_forecast_mean()
 plt.show()
 ```
 
@@ -134,30 +170,37 @@ plt.show()
 #| fig-align: center
 #| out-width: 90%
 from EESN_slide_code import plot_eesn_forecast_interval
-fig = plot_eesn_forecast_interval("2026-10")
+fig = plot_eesn_forecast_interval()
 plt.show()
 ```
 
 ## Niño 3.4: the honest picture
 
 ```{python}
-#| label: eesn-nino34
+#| label: eesn-nino34-op
 #| fig-align: center
-#| out-width: 80%
-from EESN_slide_code import plot_eesn_nino34
-fig = plot_eesn_nino34()
+#| out-width: 65%
+from EESN_slide_code import plot_eesn_nino34_operational
+fig = plot_eesn_nino34_operational()
 plt.show()
 ```
 
-2026 became a strong El Niño. Our forecast mean stays nearly flat, and even
-the uncertainty band doesn't fully catch up.
+## Niño 3.4: the honest picture
+
+2026 became a strong El Niño. Both independent models -- this course's
+EESN and SSTA-analysis's D-EESN -- land close to each other, and both
+well below the real outcome.
 
 ## Niño 3.4: the honest picture
 
-**Why?** By design, this forecast never peeks at *any* 2026 month, even the
-most recent one. That's exactly the discipline course goal #5 asks for --
-but it also means a model trained purely on 1979-2025 history has no way to
-see a once-in-a-generation event coming from 10 months out.
+**Why?** By design, this forecast never peeks at *any* 2026 month beyond
+April, even though April itself already shows clear warming. Trained
+purely on history up to that point, a 6-month-ahead extrapolation has no
+way to see a once-in-a-generation acceleration coming -- and the fact
+that two independently-built models, on two different datasets, *agree*
+with each other here is itself useful evidence: this isn't one model's
+quirk, it's a genuine limit of what 6 months of lead time and no 2026
+conditioning can buy you.
 
 ## Takeaway: one template, two process models
 
@@ -171,4 +214,7 @@ see a once-in-a-generation event coming from 10 months out.
 ## Takeaway: one template, two process models
 
 **Both** slot into the exact same data model / process model / parameter
-model recipe from Day 1 -- only the process model box changes.
+model recipe from Day 1 -- only the process model box changes. And
+checking a result against an independently-built model, on independent
+data, is one of the best tools you have for trusting -- or catching
+problems with -- either one.

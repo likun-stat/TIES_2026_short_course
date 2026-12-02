@@ -1,41 +1,78 @@
 """Shared data, cached results, and plotting helpers for the EESN slides.
 
 Companion to Slide_code.py (reused for `train`/`test`/`ocean`, which don't
-depend on EOF truncation). The EESN model itself -- K=35 EOFs selected by a
-permutation scree test, a 108-structural-config x 5-ridge-value x 20-member
-grid search, and a final 500-member forecast -- was fit once outside this
-slide deck (see python/SST_prediction_EESN.ipynb) and cached to
-results/eesn_p35_tau10.npz, so rendering these slides never re-runs that
-~20-minute pipeline.
+depend on EOF truncation). This is the CORRECTED, final version of the
+EESN analysis, reflecting the full domain-comparison investigation against
+SSTA-analysis's own D-EESN:
+
+  - EOF basis recomputed on the FULL operational training record through
+    April 2026 (568 months: era5_sst_1979_2025 + the first 4 months of
+    era5_sst_2026), matching the collaborator's DSTM training convention.
+  - Architecture tuned specifically for h=6 (matching the DSTM's own lead
+    time and SSTA-analysis's own D-EESN benchmark design), not the
+    originally-explored h=10 architecture.
+  - A real implementation bug fixed: the reservoir's recurrent state was
+    silently skipped across the handful of origin-indices between the end
+    of a fit block and a later single forecast/test origin (no effect on
+    multi-origin rolling evaluations, where the fading-memory reservoir
+    "forgets" a one-time stale start within a few steps; a large effect on
+    single-origin operational forecasts, which have no such recovery).
+
+Two analyses are cached (see build_final_eesn_results.py for how they were
+produced): a 79-origin rolling historical test-block evaluation (2019-2025,
+directly comparable to SSTA-analysis's own 94-origin benchmark), and a
+single-origin operational forecast (origin = April 2026, the last known
+month, direct h=6 forecast to October 2026).
 """
 from pathlib import Path
 
 import numpy as np
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyArrowPatch, Rectangle
+from matplotlib.patches import Rectangle
 
 from Slide_code import train, test, ocean   # same raw data/coords, truncation-independent
 
 plt.rcParams.update({"font.size": 14})
 
 ROOT = Path(__file__).resolve().parents[1]
-_cache = np.load(ROOT / "results" / "eesn_p35_tau10.npz")
+_cache = np.load(ROOT / "results" / "eesn_p35_tau6_apr2026.npz")
 
 K = int(_cache["K"])
 Phi = _cache["Phi"]                      # (m, K)
 mu = _cache["mu"]                        # (m,)
-draws_coef = _cache["draws_coef"]        # (10, K, 500) -- EOF-coefficient space
-target_times = _cache["target_times"]    # 10 strings, 'YYYY-MM-DD...'
-crps_per_month = _cache["crps_per_month"]
-mspe_per_month = _cache["mspe_per_month"]
-mspe_persist_per_month = _cache["mspe_persist_per_month"]
 WINNER = dict(numLayers=int(_cache["winner_num_layers"]), layerOneDimRed=int(_cache["winner_dim_red_dim"]),
               curNhOne=int(_cache["winner_nh_one"]), curNhTwo=int(_cache["winner_nh_two"]),
               delta=float(_cache["winner_delta"]), ridge=float(_cache["ridge"]))
 
 X_test_true = test.values[:, ocean.values].astype("float64")   # (10, m), true 2026 Jan-Oct
 
-draws_phys = np.einsum("nke,mk->nme", draws_coef, Phi) + mu[None, :, None]   # (10, m, 500)
+# ---- rolling 79-origin historical evaluation (2019-2025, entirely pre-2026) ----
+ROLLING = dict(
+    mse=float(_cache["rolling_mse"]), crps=float(_cache["rolling_crps"]),
+    mae_extreme=float(_cache["rolling_mae_extreme"]), crps_extreme=float(_cache["rolling_crps_extreme"]),
+    coverage_levels=_cache["rolling_coverage_levels"], coverage_values=_cache["rolling_coverage_values"],
+    persist_mse=float(_cache["rolling_persist_mse"]), skill_ratio=float(_cache["rolling_skill_ratio"]),
+    n_origins=int(_cache["rolling_n_origins"]), dates=_cache["rolling_dates"],
+    nino_obs=_cache["nino_obs_rolling"], nino_mean=_cache["nino_mean_rolling"],
+    nino_lo=_cache["nino_lo_rolling"], nino_hi=_cache["nino_hi_rolling"],
+)
+
+# ---- SSTA-analysis's own D-EESN benchmark, for direct comparison ----
+SSTA = dict(
+    mse=float(_cache["ssta_mse"]), crps=float(_cache["ssta_crps"]),
+    mae_extreme=float(_cache["ssta_mae_extreme"]), crps_extreme=float(_cache["ssta_crps_extreme"]),
+    coverage_levels=_cache["ssta_coverage_levels"], coverage_values=_cache["ssta_coverage_values"],
+    skill_ratio=float(_cache["ssta_skill_ratio"]), nino_operational=float(_cache["ssta_nino_operational"]),
+)
+
+# ---- single-origin operational forecast (Apr 2026 -> Oct 2026) ----
+draws_coef_op = _cache["draws_coef_operational"]        # (1, K, 500)
+draws_phys_op = (np.einsum("nke,mk->nme", draws_coef_op, Phi) + mu[None, :, None])[0]   # (m, 500)
+NINO_OP = dict(
+    median=float(_cache["nino_median_operational"]), mean=float(_cache["nino_mean_operational"]),
+    lo90=float(_cache["nino_lo90_operational"]), hi90=float(_cache["nino_hi90_operational"]),
+    true=float(_cache["nino_true_oct2026"]),
+)
 
 
 def _to_grid(vecs):
@@ -44,13 +81,62 @@ def _to_grid(vecs):
     return out
 
 
-# ---------------------------------------------------------------- forecast map
-def _forecast_field_panels(month):
-    k = int(np.flatnonzero(np.array([str(t)[:7] for t in target_times]) == month)[0])
-    draws_k = draws_phys[k]
-    fc_mean = draws_k.mean(axis=1)
-    fc_lo, fc_hi = np.quantile(draws_k, [0.025, 0.975], axis=1)
-    return dict(Observed=X_test_true[k], **{"Forecast mean": fc_mean,
+# ---------------------------------------------------------------- rolling skill
+def plot_eesn_rolling_skill(figsize=(10, 2.9)):
+    """TIES EESN's rolling 79-origin Nino3.4 skill check (2019-2025) --
+    the genuine, statistically powered validation against SSTA-analysis's
+    own 94-origin benchmark."""
+    dates = ROLLING["dates"].astype("datetime64[D]")
+    fig, ax = plt.subplots(figsize=figsize)
+    ax.fill_between(dates, ROLLING["nino_lo"], ROLLING["nino_hi"], color="C0", alpha=0.25,
+                     label="95% interval (test-set draws)")
+    ax.plot(dates, ROLLING["nino_mean"], color="C0", lw=2, label="EESN forecast mean (h=6)")
+    ax.plot(dates, ROLLING["nino_obs"], "-", color="k", lw=1.3, alpha=0.9, label="Observed")
+    ax.axhline(0, color="k", lw=0.5)
+    ax.set_axisbelow(True)
+    ax.grid(axis="y", color="#d9d9d9", linewidth=0.7)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    n = len(dates)
+    tick_idx = np.linspace(0, n - 1, 6).astype(int)
+    ax.set_xticks(dates[tick_idx])
+    ax.set_xticklabels([str(d)[:7] for d in dates[tick_idx]], rotation=0, ha="center", fontsize=10)
+    ax.set_ylabel("Niño 3.4 (°C)")
+    ax.legend(frameon=False, loc="upper left", fontsize=10, ncol=1)
+    fig.tight_layout(pad=0.4)
+    return fig
+
+
+def plot_eesn_vs_ssta_skill(figsize=(8, 2.9)):
+    """Grouped bar comparison: TIES EESN (this course, ERA5) vs
+    SSTA-analysis's own D-EESN (ERSSTv6) -- same architecture family,
+    same h=6 lead, independently fit on two different datasets."""
+    metrics = ["MSE", "CRPS", "MAE\n(extreme)", "CRPS\n(extreme)"]
+    ties_vals = [ROLLING["mse"], ROLLING["crps"], ROLLING["mae_extreme"], ROLLING["crps_extreme"]]
+    ssta_vals = [SSTA["mse"], SSTA["crps"], SSTA["mae_extreme"], SSTA["crps_extreme"]]
+
+    x = np.arange(len(metrics))
+    width = 0.35
+    fig, ax = plt.subplots(figsize=figsize)
+    ax.bar(x - width / 2, ties_vals, width, label="TIES EESN (ERA5)", color="C0")
+    ax.bar(x + width / 2, ssta_vals, width, label="SSTA-analysis D-EESN (ERSSTv6)", color="C3")
+    ax.set_xticks(x)
+    ax.set_xticklabels(metrics)
+    ax.set_ylabel("°C (or °C²)")
+    ax.legend(frameon=False, fontsize=11)
+    ax.grid(axis="y", color="#d9d9d9", linewidth=0.7)
+    ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    fig.tight_layout()
+    return fig
+
+
+# ---------------------------------------------------------------- operational forecast map
+def _forecast_field_panels():
+    fc_mean = draws_phys_op.mean(axis=1)
+    fc_lo, fc_hi = np.quantile(draws_phys_op, [0.025, 0.975], axis=1)
+    return dict(Observed=X_test_true[9], **{"Forecast mean": fc_mean,
                 "Lower 95% limit": fc_lo, "Upper 95% limit": fc_hi})
 
 
@@ -69,68 +155,41 @@ def _plot_two_panels(fields, limit, figsize):
     return fig
 
 
-def plot_eesn_forecast_mean(month="2026-10", limit=4.0, figsize=(11, 4.4)):
-    """Observed vs. forecast mean, for one target month."""
-    f = _forecast_field_panels(month)
+def plot_eesn_forecast_mean(limit=4.0, figsize=(11, 4.4)):
+    """Observed vs. forecast mean, October 2026 (operational, trained through Apr 2026)."""
+    f = _forecast_field_panels()
     return _plot_two_panels({k: f[k] for k in ["Observed", "Forecast mean"]}, limit, figsize)
 
 
-def plot_eesn_forecast_interval(month="2026-10", limit=4.0, figsize=(11, 4.4)):
-    """Lower/upper 95% forecast limits, for one target month."""
-    f = _forecast_field_panels(month)
+def plot_eesn_forecast_interval(limit=4.0, figsize=(11, 4.4)):
+    """Lower/upper 95% forecast limits, October 2026."""
+    f = _forecast_field_panels()
     return _plot_two_panels({k: f[k] for k in ["Lower 95% limit", "Upper 95% limit"]}, limit, figsize)
 
 
-# ---------------------------------------------------------------- Nino 3.4
-def plot_eesn_nino34(figsize=(10, 3.2)):
-    """Observed vs. EESN forecast Nino 3.4 trajectory, Jan-Oct 2026."""
-    lat = train.latitude.values
-    lon = train.longitude.values
-    N, S, W, E = 5, -5, 190, 240
-    in_box = (np.abs(lat) <= N)[:, None] & ((lon >= W) & (lon <= E))[None, :]
-    w_grid = np.cos(np.deg2rad(lat))[:, None] * in_box * ocean.values
-    w = w_grid[ocean.values]
-    w = w / w.sum()
-
-    nino_obs = X_test_true @ w
-    nino_draws = np.einsum("tme,m->te", draws_phys, w)
-    nino_mean = nino_draws.mean(axis=1)
-    nino_lo, nino_hi = np.quantile(nino_draws, [0.025, 0.975], axis=1)
-    dates = target_times.astype("datetime64[D]")
+# ---------------------------------------------------------------- operational Nino3.4 point
+def plot_eesn_nino34_operational(figsize=(7.5, 3.4)):
+    """Single-point Oct-2026 Nino3.4 comparison: observed vs TIES EESN vs
+    SSTA-analysis D-EESN -- two independent fits, two different datasets,
+    same architecture family and lead time."""
+    labels = ["Observed", "TIES EESN\n(ERA5)", "SSTA-analysis\nD-EESN (ERSSTv6)"]
+    vals = [NINO_OP["true"], NINO_OP["median"], SSTA["nino_operational"]]
+    errs_lo = [0, NINO_OP["median"] - NINO_OP["lo90"], np.nan]
+    errs_hi = [0, NINO_OP["hi90"] - NINO_OP["median"], np.nan]
 
     fig, ax = plt.subplots(figsize=figsize)
-    ax.fill_between(dates, nino_lo, nino_hi, color="C1", alpha=0.25, label="95% forecast interval")
-    ax.plot(dates, nino_mean, color="C1", lw=2.2, label="EESN forecast mean")
-    ax.plot(dates, nino_obs, "o-", color="k", ms=6, lw=1.3, label="Observed")
-    ax.axhline(0, color="k", lw=0.5)
-
+    colors = ["k", "C0", "C3"]
+    for i, (lab, val, elo, ehi, col) in enumerate(zip(labels, vals, errs_lo, errs_hi, colors)):
+        yerr = None if np.isnan(elo) else [[elo], [ehi]]
+        ax.bar(i, val, color=col, alpha=0.85, width=0.6)
+        if yerr is not None:
+            ax.errorbar(i, val, yerr=yerr, color="black", capsize=6, lw=1.5, fmt="none")
+    ax.set_xticks(range(len(labels)))
+    ax.set_xticklabels(labels, fontsize=11)
+    ax.axhline(0, color="k", lw=0.6)
+    ax.set_ylabel("Niño 3.4 anomaly, Oct 2026 (°C)")
+    ax.grid(axis="y", color="#d9d9d9", linewidth=0.7)
     ax.set_axisbelow(True)
-    ax.grid(axis="y", color="#d9d9d9", linewidth=0.7)
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
-
-    ax.set_xticks(dates)
-    ax.set_xticklabels([str(d)[:7] for d in dates], rotation=30, ha="right", fontsize=10)
-    ax.set_ylabel("Niño 3.4 anomaly (°C)")
-    ax.legend(frameon=False, loc="upper left", fontsize=10)
-    fig.tight_layout()
-    return fig
-
-
-# ---------------------------------------------------------------- skill table
-def plot_eesn_skill(figsize=(9, 3.6)):
-    """EESN vs. naive-persistence MSPE by lead month -- the "what works" figure."""
-    months = [str(t)[:7] for t in target_times]
-    x = np.arange(len(months))
-
-    fig, ax = plt.subplots(figsize=figsize)
-    ax.plot(x, mspe_persist_per_month, "o--", color="#888888", lw=1.5, label="Persistence")
-    ax.plot(x, mspe_per_month, "o-", color="C1", lw=2, label="Ensemble EESN")
-    ax.set_xticks(x)
-    ax.set_xticklabels(months, rotation=30, ha="right")
-    ax.set_ylabel("MSPE (°C²)")
-    ax.legend(frameon=False)
-    ax.grid(axis="y", color="#d9d9d9", linewidth=0.7)
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     fig.tight_layout()
@@ -157,22 +216,18 @@ def plot_eesn_schematic(figsize=(13, 4.0)):
         ax.add_patch(box)
         ax.text(x0 + box_w / 2, box_y + box_h / 2, lab, ha="center", va="center", fontsize=11, zorder=4)
 
-    # "compress (bottleneck)" arrows between consecutive reservoirs, along the main row
     for x0_from, x0_to in zip(reservoir_x[:-1], reservoir_x[1:]):
         xa, xb = x0_from + box_w, x0_to
         ax.annotate("", xy=(xb, box_y + box_h / 2), xytext=(xa, box_y + box_h / 2),
                     arrowprops=dict(arrowstyle="->", lw=1.6, color="#2b6cb0"), zorder=3)
         ax.text((xa + xb) / 2, box_y + box_h / 2 + 0.3, "compress", ha="center", fontsize=9, color="#2b6cb0")
 
-    # final readout box
     readout = Rectangle((readout_x, box_y), readout_w, box_h, facecolor="#fcd9b0", edgecolor="#c05621",
                          linewidth=1.5, zorder=3)
     ax.add_patch(readout)
     ax.text(readout_x + readout_w / 2, box_y + box_h / 2, "Ridge\nreadout\n(only trained part)",
             ha="center", va="center", fontsize=10.5, zorder=4)
 
-    # feature-link ("skip connection") arrows: BELOW the main row, into the readout's bottom-left,
-    # so they never cross through any box's own label text
     skip_y = box_y - 0.8
     for x0 in reservoir_x:
         cx = x0 + box_w / 2
@@ -182,7 +237,6 @@ def plot_eesn_schematic(figsize=(13, 4.0)):
     ax.text((reservoir_x[0] + readout_x) / 2, skip_y - 0.32, "feature links (skip connections)",
             ha="center", fontsize=9.5, color="#666666")
 
-    # forecast output
     out_y = box_y + box_h
     ax.annotate("", xy=(readout_x + readout_w / 2, out_y + 0.55), xytext=(readout_x + readout_w / 2, out_y),
                 arrowprops=dict(arrowstyle="->", lw=1.8, color="#c05621"))
