@@ -1,5 +1,6 @@
 # Course goals
 
+::: {style="font-size: 0.8em;"}
 By the end of the course, students should be able to:
 
 1. Express a spatio-temporal problem as a data model, process model, and parameter model.
@@ -7,3 +8,4 @@ By the end of the course, students should be able to:
 3. Specify a simple dynamic model for spatial SST anomalies.
 4. Fit or run that model and generate forecasts with uncertainty.
 5. Evaluate forecasts against simple baselines without leaking information from the test period.
+:::
