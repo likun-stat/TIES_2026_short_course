@@ -10,7 +10,8 @@ author:
     email: jsnowynorth@gmail.com
 date: 2026-12-08
 format: 
-  revealjs
+  revealjs:
+    smaller: true
 execute:
   echo: false
   freeze: false

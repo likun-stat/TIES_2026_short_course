@@ -2,18 +2,62 @@
 # Motivation <br> Why Space-Time?
 
 
+## Goals of spatio-temporal statistics
+
+There are, in general, three main goals:
+
+ 1. Predicting (interpolating) in space and time (filtering and smoothing)
+ 2. Inference on parameters
+ 3. Forecasting in time
+
+Some sub-goals are:
+ - Data assimilation
+ - Emulation (physical model or data)
+ - Design of space-time monitoring networks
 
 
 ## Spatio-temporal data
 
- - Not simply a collection of "snapshots" over time
+#### Time series
+
+ - Univariate/multivariate sequential data as a random process
+ - Observed at regular or irregular intervals
+ - Can be defined in continuous or discrete time, or time itself is random (point process)
+
+
+#### Spatial data
+
+ - Temporal aggregate or temporally frozen state ("snapshot")
+ - Random according to either *geostatistical*, *areal (lattice)*, or *point process* 
+ - Can also be univariate/multivariate 
+
+
+
+
+## Spatio-temporal data
+
+ - Can be considered from either a spatial or temporal perspective
+ - Here, generally consider discrete in time and either geostatistical or areal/lattice in space
+ - Our main motivating example will the be sea surface temperature (SST) anomalies in the Pacific
+
+
+#### Things to think about
+
+ - Space-time data is not simply a collection of "snapshots" over time
  - Time and space are inherently related
  - Need to leverage this relationship/dependence
+
+
+## What is "Dynamic Modeling"
+
+The idea that we build statistical models that describe (probabilistically or mechanistically) how a spatial process changes through time.
+
+Have the mindset of trying to connect the data to real-world processes (how a scientist might try to rationalize a phenomena)
+
+ - Helps establish the "why" question
  - 
- - Some examples
-    - Weather & climate
-    - Animal movement
-    - 
+
+
 
 ## Sea Surface Temperature Anomalies
 
@@ -72,26 +116,68 @@ plt.show()
 ```
 
 
-## Important things to consider
+## Ask yourself
 
- - Measurement error in the data
+ - Is there measurement error in the data?
     - Possible distribution choice?
     - Correlated errors?
  - What are the underlying dynamics?
-    - Do we have a conceptual model
+    - Do we have a conceptual model?
     - What interacts with what?
     - Are there a set of governing equations?
 
-## How to model SST
+<!-- ## How to model SST
 
  - Let $\boldsymbol{Z}_t \equiv (Z_t(\boldsymbol{s}_1), \ldots, Z_t(\boldsymbol{s}_m))'$ for $m$ ocean grid cells, and $t = 1, \ldots, T$ months
  - Assume the underlying latent SST process is $\boldsymbol{Y}_t \equiv (Y_t(\boldsymbol{s}_1), \ldots, Y_t(\boldsymbol{s}_m))'$ (no missing data for now)
  - The process evolves according to some function $Y_t(\boldsymbol{s}) = f(\boldsymbol{\theta}_t, \boldsymbol{X}_t)$ where $\boldsymbol{\theta}_t$ are parameters of interest and $\boldsymbol{X}_t$ are observable information
 
-$$ \prod_t [\boldsymbol{Z}_t | \boldsymbol{Y}_t] [\boldsymbol{Y}_t | f(\boldsymbol{\theta}_t, \boldsymbol{X}_t)] [\boldsymbol{\theta}_t]$$
+$$ \prod_t [\boldsymbol{Z}_t | \boldsymbol{Y}_t] [\boldsymbol{Y}_t | f(\boldsymbol{\theta}_t, \boldsymbol{X}_t)] [\boldsymbol{\theta}_t]$$ 
+-->
 
 
-## Exploratory Methods
+## Some Preliminary Notation
+
+Let $\{Z_t(\boldsymbol{s}): \boldsymbol{s} \in D_s; \, t = 0, 1, \ldots \}$ denote some data at spatial locations $\{\boldsymbol{s}_i: i = 1, \ldots, m \}$ and times $\{t_j: j = 1, \ldots, T \}$.
+
+
+For now, don't worry about the spatial domain, spatial dimension, or discrete vs. continuous time.
+
+
+## Exploratory Methods - Empirical Means
+
+$$
+\begin{align}
+   \widehat{\mu}(\boldsymbol{s}_i) \equiv \frac{1}{T} \sum_{j=1}^T Z_{t_j}(\boldsymbol{s}_i) & \qquad \text{spatial mean} \\
+   \widehat{\mu}_{t_j} \equiv \frac{1}{m} \sum_{i=1}^m Z_{t_j}(\boldsymbol{s}_i) & \qquad \text{temporal mean}
+\end{align}
+$$
+
+And the corresponding mean vectors
+$$
+\begin{align}
+   \widehat{\boldsymbol{\mu}}^s \equiv (\widehat{\mu}(\boldsymbol{s}_1), \ldots, \widehat{\mu}(\boldsymbol{s}_m))'  & \qquad \text{length-}m \text{ spatial vector} \\
+   \widehat{\boldsymbol{\mu}}^t \equiv (\widehat{\mu}_{1}, \ldots, \widehat{\mu}_{T})'  & \qquad \text{length-}T\text{ temporal vector}
+\end{align}
+$$
+
+
+## Empirical Means: Example
+
+```{python}
+#| label: empirical-means-plot
+#| fig-align: center
+#| out-width: 100%
+#| fig-dpi: 200
+fig = plot_empirical_means(
+    map_title=r"Average SST anomaly at each location",
+    ts_title=r"Average SST anomaly at each time",
+)
+plt.show()
+```
+
+
+<!-- ## Exploratory Methods
 
 
 ::: {style="font-size: 0.75em;"}
@@ -111,17 +197,134 @@ Spatial locations can be continuous or discrete. Here, $t$ are discrete interval
 $Z_t(\boldsymbol{s})$ can be multivariate: $\boldsymbol{Z}_t(\boldsymbol{s}) \in \mathbb{R}^k$ where $\boldsymbol{Z}_t(\boldsymbol{s}) \equiv (Z_{1t}(\boldsymbol{s}), \ldots, Z_{kt}(\boldsymbol{s}))'$
 :::
 
-:::
+::: -->
 
 
-## Exploratory Methods - Covariance/Correlation
+
+
+## Exploratory Methods - Empirical Covariance/Correlation
+
+The empirical lag-$\tau$ covariance between locations $\boldsymbol{s}_i$ and $\boldsymbol{s}_k$ is
+
+$$
+\begin{align}
+   \widehat{C}^{(\tau)}(\boldsymbol{s}_i, \boldsymbol{s}_k) \equiv \frac{1}{T - \tau} \sum_{j = \tau + 1}^{T} (Z_{t_j}(\boldsymbol{s}_i) - \widehat{\mu}(\boldsymbol{s}_i))(Z_{t_j - \tau}(\boldsymbol{s}_k) - \widehat{\mu}(\boldsymbol{s}_k))
+\end{align}
+$$
+for $\tau = 0, 1, \ldots, T-1$.
+
+The corresponding $m \times m$ spatial covariance matrix is
+$$
+\begin{align}
+   \widehat{\boldsymbol{C}}^{(\tau)} \equiv \frac{1}{T - \tau} \sum_{j = \tau + 1}^{T} (\boldsymbol{Z}_{t_j} - \widehat{\boldsymbol{\mu}}^{s})(\boldsymbol{Z}_{t_j - \tau} - \widehat{\boldsymbol{\mu}}^{s})'.
+\end{align}
+$$
+
+
+
+
+## Exploratory Methods - Empirical Covariance/Correlation
+
+```{python}
+#| label: cov-lag0-plot
+#| fig-align: center
+#| out-width: 90%
+#| fig-dpi: 200
+fig = plot_cov_map(tau=0, title="Correlation with the center of Niño 3.4")
+# fig = plot_cov_map(tau=0, title="Covariance with the center of Niño 3.4", kind="cov")
+plt.show()
+```
+
+
+## Exploratory Methods - Empirical Covariance/Correlation
+
+
+```{python}
+#| label: cov-lag6-plot
+#| fig-align: center
+#| out-width: 90%
+#| fig-dpi: 200
+fig = plot_cov_map(tau=6, title="Lag-6 spatial correlation with the center of Niño 3.4")
+# fig = plot_cov_map(tau=6, title="Lag-6 spatial covariance with the center of Niño 3.4", kind="cov")
+plt.show()
+```
+
+
 
 
 
 
 ## Exploratory Methods - Empirical Orthogonal Function (EOF)
 
+Empirical Orthogonal Functions (EOFs):
 
+- Can reveal spatial structure in spatio-temporal data
+- Can be used to perform dimension reduction
+- Equivalent to principal component analysis (PCA) or singular value decomposition (SVD)
+
+
+
+## Exploratory Methods - Empirical Orthogonal Function (EOF)
+
+Recall, for a symmetric and non-negative definite matrix, say the covariance matrix $\boldsymbol{C}^{(0)}$, PCA decomposes the matrix as
+$$
+\begin{align}
+   \boldsymbol{C}^{(0)} = \boldsymbol{\Psi}\boldsymbol{\Lambda}\boldsymbol{\Psi}'
+\end{align}
+$$
+where $\boldsymbol{\Psi}$ are spatially indexed eigenvectors and $\boldsymbol{\Lambda} = diag(\lambda_1, \ldots, \lambda_m)$ are the non-negative eigenvectors.
+The eigenvectors $\boldsymbol{\Psi}$ are termed the spatial "EOFs".
+
+
+## Exploratory Methods - Empirical Orthogonal Function (EOF)
+
+An equivalent definition can be derived using SVD, where the *detrended* $T \times m$ matrix $\boldsymbol{Z}$ can be decomposed as 
+$$
+\begin{align}
+   \boldsymbol{Z} = \boldsymbol{U}\boldsymbol{D}\boldsymbol{V}',
+\end{align}
+$$
+with $\boldsymbol{\Psi} = \boldsymbol{V}$ the spatial EOFs and $\sqrt{T - 1}\boldsymbol{U}\boldsymbol{D}$ the normalized principal component time series.
+
+1. This does not require the covariance matrix $\boldsymbol{C}^{(0)}$
+2. We get the normalized PC time series and EOFs simultaneously
+3. Works for nonsymmetric matrices with $T < m$ (which causes problems for the covariance matrix)
+
+
+
+## Exploratory Methods - Empirical Orthogonal Function (EOF)
+
+```{python}
+#| label: eof-maps
+#| fig-align: center
+#| out-width: 95%
+#| fig-dpi: 200
+fig = plot_eof_maps(range(4))
+plt.show()
+```
+
+
+## Exploratory Methods - Empirical Orthogonal Function (EOF)
+
+```{python}
+#| label: eof-pcs
+#| fig-align: center
+#| out-width: 95%
+#| fig-dpi: 200
+fig = plot_eof_pcs(range(4))
+plt.show()
+```
+
+
+
+## Core Components of Dynamic Space-Time Models
+
+ - Dependence across space and time.
+ - A distinction between the physical system and measurements of it.
+ - Forecasting an evolving, only partially observed process.
+ - Different sources of uncertainty (measurement, model, parameter, etc.).
+
+These can be packaged into a *Bayesian Hierarchical Model*
 
 
 
