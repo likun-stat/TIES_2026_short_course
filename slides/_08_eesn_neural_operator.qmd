@@ -149,8 +149,7 @@ comparable margin (TIES $\approx 2.0\times$, SSTA-analysis $\approx
 
 ## The forecast map, October 2026
 
-Trained through April 2026, forecast 6 months ahead -- the collaborator's
-own DSTM design.
+Trained through April 2026, forecast 6 months ahead.
 
 ## The forecast map, October 2026
 
