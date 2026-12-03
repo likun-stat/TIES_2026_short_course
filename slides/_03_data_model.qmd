@@ -18,10 +18,10 @@ $$
 
 Let $\{Z_t(\boldsymbol{s}): \boldsymbol{s} \in D_s; \, t = 0, 1, \ldots \}$ denote the data over some spatial domain $D_s \in \mathbb{R}^{d}$.
 
-::: {style="font-size: 0.75em;"}
+<!-- ::: {style="font-size: 0.75em;"} -->
  - $d = 1$ single longitude or latitude
  - $d = 2$: longitude and latitude
- - $d = 2$: longitude, latitude, and vertical
+ - $d = 3$: longitude, latitude, and vertical
 
 Spatial locations can be continuous or discrete. Here, $t$ are discrete intervals of continuous time (we are not going to discuss the continuous time formulation) and assumed to have equal spacing (without loss of generality).
 
@@ -29,7 +29,7 @@ Spatial locations can be continuous or discrete. Here, $t$ are discrete interval
 $Z_t(\boldsymbol{s})$ can be multivariate: $\boldsymbol{Z}_t(\boldsymbol{s}) \in \mathbb{R}^k$ where $\boldsymbol{Z}_t(\boldsymbol{s}) \equiv (Z_{1t}(\boldsymbol{s}), \ldots, Z_{kt}(\boldsymbol{s}))'$
 :::
 
-:::
+<!-- ::: -->
 
 
 <!-- Let $\boldsymbol{Z}_t \equiv (Z_t(\boldsymbol{s}_1), \ldots, Z_t(\boldsymbol{s}_m))'$ be observations of some process over $m$ locations and $t = 1, \ldots T$ time points.
@@ -47,18 +47,22 @@ $$
 \end{align*}
 $$
 
-::: {style="font-size: 0.75em;"}
+<!-- ::: {style="font-size: 0.75em;"} -->
  - $Z_t(\boldsymbol{s})$ is data at time $t$ and location $\boldsymbol{s}$
- - $Y_t(\boldsymbol{s}$ is the latent spatio-temporal process of interest
- - $H_t$ is a (non)linear map that connects the data to the laten process
+ - $H_t$ is a (non)linear map that connects the data to the latent process
+ - $Y_t(\boldsymbol{s})$ is the latent spatio-temporal process of interest
  - $\boldsymbol{\theta}_{d,t}$ are data-model parameters which may be spatially and/or temporally varying
  - $\epsilon_t(\boldsymbol{s})$ data-model error (typically measurement, sometimes small-scale spatio-temporal variability)
-:::
+<!-- ::: -->
+
+Let $Z_t(\boldsymbol{s})$ be defined over $m_t$ locations and $Y_t(\boldsymbol{s})$ over $n$ locations.
 
 
-## Data Model: DSTM Assumption 1{.smaller}
 
-**DSTM Assumption 1**: $Z_t(\boldsymbol{s})$ are assumed independent when conditioned on $Y_t(\boldsymbol{s})$ and $\boldsymbol{\theta}_{d,t}$
+
+## Data Model
+
+**DSTM Assumption 1**: $Z_t(\boldsymbol{s})$ are assumed independent when conditioned on $Y_t(\boldsymbol{s})$ and $\boldsymbol{\theta}_{d,t}$.
 
 This allows the joint distribution to be of the form
 $$
@@ -69,14 +73,92 @@ $$
 $$
 
 
-- We have not made any distributional assumptions yet!
+- We have not made any distributional assumptions yet
 - Commonly to assume $[Z_t(\boldsymbol{s}) | Y_t(\boldsymbol{s}), \boldsymbol{\theta}_{d,t}]$ is Gaussian
 - Exponential family or more can be used so long as observations are conditionally independent given the true process
 
 
 
+## Data Model
+### Mapping matrix $H$
 
-## Data Model: Error
+The mapping function $H_t(\cdot)$ can be used to:
+
+ - Map repeat observations at a location to a single latent location
+ - Map missing data to a complete latent process
+ - Account for change-of-support
+
+We will give examples of each of these, but note that $H$ can change the error process. We do not go into detail for this here.
+
+In general, when we each observation is associated with a unique state-process element (i.e., $m_t = n$), $H(\cdot) \equiv \boldsymbol{H}_t$ is a matrix of zeros with the exception of a single one in each row, and is termed the *incidence matrix*.
+
+
+## Data Model
+### Mapping matrix $H$: Repeat observations
+
+The incidence matrix can be used to map repeat observations to a single state-process.
+<!-- Let $Z_t(\boldsymbol{s})$ be defined over $m_t$ locations and $Y_t(\boldsymbol{s})$ over $n$ locations. -->
+Assume $m_t > n$, where $\boldsymbol{H}_t \in \mathbb{R}^{m_t \times n}$.
+
+As an example, assume $\boldsymbol{Z}_t = (Z_t(\boldsymbol{s}_1), Z_t(\boldsymbol{s}_1), Z_t(\boldsymbol{s}_2)'$ and our process is defined at $\boldsymbol{Y}_t = (Y_t(\boldsymbol{s}_1), Y_t(\boldsymbol{s}_2))'$.
+Then the incidence matrix is
+$$
+\begin{align*}
+    \boldsymbol{H}_t = 
+    \begin{bmatrix}
+    1 & 0 \\
+    1 & 0 \\
+    0 & 1
+    \end{bmatrix}
+\end{align*}.
+$$
+
+
+## Data Model
+### Mapping matrix $H$: Missing data
+
+The incidence matrix can be used to account for missing data.
+Assume $m_t < n$, where again $\boldsymbol{H}_t \in \mathbb{R}^{m_t \times n}$.
+
+Assume $\boldsymbol{Z}_t = (Z_t(\boldsymbol{s}_1), Z_t(\boldsymbol{s}_3))'$ and our process is defined at $\boldsymbol{Y}_t = (Y_t(\boldsymbol{s}_1), Y_t(\boldsymbol{s}_2), Y_t(\boldsymbol{s}_3))'$.
+Then the incidence matrix is
+$$
+\begin{align*}
+    \boldsymbol{H}_t = 
+    \begin{bmatrix}
+    1 & 0 & 0 \\
+    0 & 0 & 1
+    \end{bmatrix}
+\end{align*}.
+$$
+
+
+
+
+## Data Model
+### Mapping matrix $H$: Change-of-support
+
+More generally, assume $\boldsymbol{Z}_t = (Z_t(\boldsymbol{s}_1), Z_t(\boldsymbol{s}_2), Z_t(\boldsymbol{s}_3)'$ and our process is defined at $\boldsymbol{Y}_t = (Y_t(\boldsymbol{s}_1), Y_t(\boldsymbol{s}_2))'$.
+Then the incidence matrix is
+$$
+\begin{align*}
+    \boldsymbol{H}_t = 
+    \begin{bmatrix}
+    h_{11} & h_{12} \\
+    h_{21} & h_{22} \\
+    h_{31} & h_{32}
+    \end{bmatrix}
+\end{align*},
+$$
+where $h_{ij} > 0$ is the weight associated with observation $i$ at process location $j$, and $\sum_j h_{ij} = 1$.
+This enables a linear change-of-support.
+
+**Caution**: There are implications for the measurement covariance!
+
+
+
+## Data Model
+### Distribution Assumptions and Error
 
 There are two sources of error we need to think about:
 
@@ -87,29 +169,16 @@ There are two sources of error we need to think about:
 
 
 
-## Data Model: Missing Data
 
+## Data Model
+### Some examples
 
+ - **Continuous measurements**: Gaussian, perhaps with nonconstant variance.
+ - **Counts**: Poisson or negative binomial, with an exposure or offset.
+ - **Binary outcomes**: Bernoulli with a link function.
 
+**Applications**: 
 
-
-
-
-## The data
-
-Start with the generic mapping
-
-\begin{align}
-\mathbf y_t=\mathbf H_t\mathbf x_t+\boldsymbol\varepsilon_t,
-\qquad
-\boldsymbol\varepsilon_t\sim N(\mathbf 0,\mathbf R_t).
-\end{align}
-
-Discuss what $\mathbf{H}_t$ doess: can select observed locations, aggregate a fine-scale process, or map one spatial support to another. For missing observations, it can select the observed entries at each time.Use a compact comparison rather than deriving every case:
-
-**Continuous measurements**: Gaussian, perhaps with nonconstant variance.
-**Counts**: Poisson or negative binomial, with an exposure or offset.
-**Binary outcomes**: Bernoulli with a link function.
-
-
-**Application**: Gaussian observations of SST anomalies on a common ocean grid. If you want no missing data in class, prepare a fixed set of ocean locations that are complete over the chosen period; don’t imply that SST datasets are universally complete. One useful discussion point: if the input is an already gridded SST analysis, the “observation error” in your tutorial is a simplified representation of uncertainty in that product, not necessarily raw instrument error.
+ - Gaussian observations of SST anomalies on a common ocean grid.
+ - Breeding Bird Survey for count data
+ - 

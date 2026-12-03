@@ -24,13 +24,13 @@ The classic BHM ^[Berliner, M. L. *Hierarchical Bayesian time-series models*. In
 
 $$
 \begin{align*}
-    & \text{Data model:}        \quad && [Z \mid Y, \theta] \\
-    & \text{Process model:}     \quad && [Y \mid \theta] \\
-    & \text{Parameter model:}   \quad && [\theta].
+    & \color{blue}{\text{Data model}}:        \quad && \color{blue}{[Z \mid Y, \theta]} \\
+    & \color{red}{\text{Process model}}:     \quad && \color{red}{[Y \mid \theta]} \\
+    & \color{green}{\text{Parameter model}}:   \quad && \color{green}{[\theta]}.
 \end{align*}
 $$
 
-The joint distribution is $[Z, Y, \theta] = [Z \mid Y, \theta][Y \mid \theta][\theta]$.
+Then, from probability theory, the joint distribution is $[Z, Y, \theta] = [Z \mid Y, \theta][Y \mid \theta][\theta]$.
 
 
 ::: aside
@@ -50,19 +50,8 @@ $$
 \end{align*}
 $$
 
+We drop the $[Z]$ because (1) it generally cannot be calucated in closed form and (2) it is an integrating constant.
+
+Numerical methods (e.g., MCMC, VI, etc.) are used to evalutate the posterior $[Y, \theta \mid Z]$.
 
 
-
-
-
-
-
-## WORKING STUFF BELOW UNTIL NEXT SECTION
-
-## Space-Time Formulation
-
-$$ p(\theta \mid y) \propto p(y \mid \theta)\, p(\theta) $$
-
-Let $\mathbf{y_t}$ denote observations, $\mathbf{x_t}$ the latent state, and $\boldsymbol{\theta}$ the parameters.
-
-$$p(\mathbf y_{1:T},\mathbf x_{1:T},\boldsymbol\theta) = p(\mathbf y_{1:T}\mid\mathbf x_{1:T},\boldsymbol\theta)\, p(\mathbf x_{1:T}\mid\boldsymbol\theta)\, p(\boldsymbol\theta).$$

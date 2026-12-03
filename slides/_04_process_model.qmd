@@ -12,6 +12,9 @@ $$
 \end{align*}
 $$
 
+<br>
+
+This is where scientific knowledge is incorporated!
 
 ## Process Model
 
@@ -32,7 +35,8 @@ The dependence on parameters $\theta$ has been suppressed for now.
 :::
 
 
-## Process Model: Markov assumption
+## Process Model
+### Markov assumption
 
 If we make a Markov assumption --- the future state only depends on the current state, not the full past --- we get the very nice simplification
 
@@ -44,7 +48,7 @@ $$
 
 for $t = 1, 2, \ldots .$
 
-## Process Model: DSTM Assumption 2{.smaller}
+## Process Model
 
 **DSTM Assumption 2**: The process model is assumed to have a Markovian structure.
 
@@ -61,6 +65,7 @@ Can consider higher-order Markovian structure, expand accordingly.
 :::
 
 
+
 ## Process Model
 $$
 \begin{align*}
@@ -68,10 +73,11 @@ $$
 \end{align*}
 $$
 
- - $\boldsymbol{\theta}_{p,t}$ are process parameters of interest
  - $M$ is the evolution operator, can be linear or nonlinear
+ - $\boldsymbol{\theta}_{p,t}$ are process parameters of interest
  - $\eta_t(\boldsymbol{s})$ is a spatial noise process (generally independent in time)
  - $[Y_t(\boldsymbol{s})|Y_{t-1}(\boldsymbol{s})]$ can be Gaussian or non-Gaussian
+    Gaussian is a very common assumption
 
 
 
@@ -150,9 +156,9 @@ $$
 \end{align*}
 $$
 
- - $\boldsymbol{M}$ is the *propogator matrix* (A.K.A. transition or redistribution matrix)
- - $\boldsymbol{Q}_{\eta}$ is the process covariance matrix
- - $\boldsymbol{Y}_t$ is mean zero (or substitue $\boldsymbol{Y}_t$ with $\boldsymbol{Y}_t - \boldsymbol{\mu}_t$)
+ - $\boldsymbol{Y}_t \in \mathbb{R}^{n}$ is mean zero (or substitue $\boldsymbol{Y}_t$ with $\boldsymbol{Y}_t - \boldsymbol{\mu}_t$)
+ - $\boldsymbol{M} \in \mathbb{R}^{n \times n}$ is the *propogator matrix* (A.K.A. transition or redistribution matrix)
+ - $\boldsymbol{Q}_{\eta} \in \mathbb{R}^{n \times n}$ is the process covariance matrix
 
 
 ## Example 1 - Linear Model
@@ -233,7 +239,7 @@ Finite difference:
 So
 $$
 \begin{align*}
-    \frac{\partial Y}{\partial t} \simeq \lambda \frac{\partial^2 Y}{\partial x^2}
+    \frac{\partial Y}{\partial t} = \lambda \frac{\partial^2 Y}{\partial x^2}
 \end{align*}
 $$
 becomes

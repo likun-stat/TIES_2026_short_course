@@ -101,12 +101,22 @@ nino34 = area_mean(train.sel(latitude=slice(N, S), longitude=slice(W, E))).load(
 
 
 # ------------------------------------------------------------- plotting
+
+def add_coast(ax, color="black", lw=0.8):
+    """Outline land by contouring the ocean mask at the ocean/land boundary."""
+    ax.contour(train.longitude.values, train.latitude.values,
+               ocean.values.astype(float), levels=[0.5],
+               colors=color, linewidths=lw, zorder=4)
+
+
+
 def plot_sst_anom(da, date, limit=4.0, show_box=True, label=None, figsize=(12, 4.8)):
     """SST anomaly map for one month, optionally with the Niño 3.4 box."""
     anom = da.sel(time=pd.Timestamp(date), method="nearest")
 
     fig, ax = plt.subplots(figsize=figsize)
     ax.set_facecolor("#e6e6e6")          # land (NaN) shows as light grey
+    add_coast(ax)
     anom.plot(
         ax=ax, x="longitude", y="latitude",
         cmap="RdBu_r", vmin=-limit, vmax=limit, rasterized=True,
@@ -214,6 +224,7 @@ def plot_eof(k=0, width=14, ts_ratio=0.3, figsize=None, standardize=True):
     im = ax_map.pcolormesh(lon, lat, eof_map, cmap="RdBu_r",
                            vmin=-vmax, vmax=vmax, shading="auto", rasterized=True)
     ax_map.set_facecolor("#e6e6e6")
+    add_coast(ax_map)
     ax_map.set_aspect("equal")
     ax_map.set(xlabel="Longitude", ylabel="Latitude",
                title=f"Spatial EOF {k + 1} ({100 * var_frac[k]:.1f}% of variance)")
@@ -264,6 +275,7 @@ def plot_eof_maps(ks=range(4), ncols=2, standardize=True, shared_scale=True,
         im = ax.pcolormesh(lon, lat, f, cmap="RdBu_r", vmin=-vmax, vmax=vmax,
                            shading="auto", rasterized=True)
         ax.set_facecolor("#e6e6e6")
+        add_coast(ax)
         ax.set_aspect("equal")
         ax.set_title(f"EOF {k + 1} ({100 * var_frac[k]:.1f}%)")
         if i // ncols == nrows - 1 or i + ncols >= len(ks):
@@ -353,6 +365,7 @@ def plot_empirical_means(width=14, ts_ratio=0.3, figsize=None,
     im = ax_map.pcolormesh(lon, lat, mu_s_map.values, cmap="RdBu_r",
                            vmin=-vmax, vmax=vmax, shading="auto", rasterized=True)
     ax_map.set_facecolor("#e6e6e6")
+    add_coast(ax_map)
     ax_map.set_aspect("equal")
     ax_map.set(xlabel="Longitude (°E)", ylabel="Latitude (°N)", title=map_title)
     fig.colorbar(im, cax=cax, label="SST anomaly (°C)")
@@ -381,6 +394,7 @@ def plot_cov_map(tau=0, kind="corr", figsize=(12, 4.8), title=None):
 
     fig, ax = plt.subplots(figsize=figsize)
     ax.set_facecolor("#e6e6e6")
+    add_coast(ax)
     im = ax.pcolormesh(train.longitude, train.latitude, field, cmap="RdBu_r",
                        vmin=-vmax, vmax=vmax, shading="auto", rasterized=True)
     fig.colorbar(im, ax=ax, shrink=0.85, pad=0.02, label=label)
