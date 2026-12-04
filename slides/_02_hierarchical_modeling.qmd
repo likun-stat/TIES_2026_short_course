@@ -3,7 +3,7 @@
 
 ## Basic Probability Theory
 
-Let $[A]$ and $[A|B]$ denote the marginal and conditional probability distributions, respectfully.
+Let $[A]$ and $[A|B]$ denote the marginal and conditional probability distributions, respectively.
 
 <br>
 
@@ -18,40 +18,46 @@ Let $[A]$ and $[A|B]$ denote the marginal and conditional probability distributi
 **Bayes' Theorem**: $[B \mid A] = \frac{[A \mid B] [B]}{\int [A \mid B] [B] dB} = \frac{[A \mid B] [B]}{[A]}$
 
 
+
 ## Bayesian Hierarchical Model (BHM)
 
 The classic BHM ^[Berliner, M. L. *Hierarchical Bayesian time-series models*. In *Maximum Entropy and Bayesian Methods*, pages 15-22. Kluwer Academic Publishers, Dordrecht, NL, 1996.] consists of three levels:
 
 $$
 \begin{align*}
-    & \color{blue}{\text{Data model}}:        \quad && \color{blue}{[Z \mid Y, \theta]} \\
-    & \color{red}{\text{Process model}}:     \quad && \color{red}{[Y \mid \theta]} \\
-    & \color{green}{\text{Parameter model}}:   \quad && \color{green}{[\theta]}.
+    & \color{blue}{\text{Data model}}:        \quad && \color{blue}{[Z \mid Y, \boldsymbol{\theta}]} \\
+    & \color{red}{\text{Process model}}:     \quad && \color{red}{[Y \mid \boldsymbol{\theta}]} \\
+    & \color{green}{\text{Parameter model}}:   \quad && \color{green}{[\boldsymbol{\theta}]}.
 \end{align*}
 $$
 
-Then, from probability theory, the joint distribution is $[Z, Y, \theta] = [Z \mid Y, \theta][Y \mid \theta][\theta]$.
+Here $Z$ and $Y$ denote the data and the latent process over all locations and times, and $\boldsymbol{\theta}$ denotes all parameters.
+
+Then, from probability theory, the joint distribution is $[Z, Y, \boldsymbol{\theta}] = [Z \mid Y, \boldsymbol{\theta}][Y \mid \boldsymbol{\theta}][\boldsymbol{\theta}]$.
 
 
 ::: aside
-Sometimes we have $[Z \mid Y, \theta_D]$ and $[Y \mid \theta_P]$ where $\theta = \{\theta_D, \theta_P\}$.
+Sometimes we have $[Z \mid Y, \boldsymbol{\theta}_d]$ and $[Y \mid \boldsymbol{\theta}_p]$ where $\boldsymbol{\theta} = \{\boldsymbol{\theta}_d, \boldsymbol{\theta}_p\}$. If the parameters vary in time, $\boldsymbol{\theta}_d = \{\boldsymbol{\theta}_{d,t}\}_{t=1}^T$ and $\boldsymbol{\theta}_p = \{\boldsymbol{\theta}_{p,t}\}_{t=0}^T$.
 :::
+
+
+
+
+
 
 ## Bayesian Hierarchical Model (BHM)
 
-Interest is generally on the *posterior distribution* of $Y$ and $\theta$ given the data $Z$.
+Interest is generally on the *posterior distribution* of $Y$ and $\boldsymbol{\theta}$ given the data $Z$.
 From Bayes' Theorem,
 
 $$
 \begin{align*}
-    [Y, \theta \mid Z] & = \frac{[Z \mid Y, \theta][Y \mid \theta][\theta]}{\int \int [Z \mid Y, \theta][Y \mid \theta][\theta] dY d\theta} \\
-    & = \frac{[Z \mid Y, \theta][Y \mid \theta][\theta]}{[Z]} \\
-    & \propto [Z \mid Y, \theta][Y \mid \theta][\theta].
+    [Y, \boldsymbol{\theta} \mid Z] & = \frac{[Z \mid Y, \boldsymbol{\theta}][Y \mid \boldsymbol{\theta}][\boldsymbol{\theta}]}{\int \int [Z \mid Y, \boldsymbol{\theta}][Y \mid \boldsymbol{\theta}][\boldsymbol{\theta}] dY d\boldsymbol{\theta}} \\
+    & = \frac{[Z \mid Y, \boldsymbol{\theta}][Y \mid \boldsymbol{\theta}][\boldsymbol{\theta}]}{[Z]} \\
+    & \propto [Z \mid Y, \boldsymbol{\theta}][Y \mid \boldsymbol{\theta}][\boldsymbol{\theta}].
 \end{align*}
 $$
 
-We drop the $[Z]$ because (1) it generally cannot be calucated in closed form and (2) it is an integrating constant.
+We drop the $[Z]$ because (1) it generally cannot be calculated in closed form and (2) it is an integrating constant.
 
-Numerical methods (e.g., MCMC, VI, etc.) are used to evalutate the posterior $[Y, \theta \mid Z]$.
-
-
+Numerical methods (e.g., MCMC, VI, etc.) are used to evaluate the posterior $[Y, \boldsymbol{\theta} \mid Z]$.

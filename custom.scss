@@ -1,0 +1,18 @@
+/*-- scss:defaults --*/
+$presentation-h3-font-size: 1.15em;
+
+/*-- scss:rules --*/
+.bordered-table table {
+  border-top: 2px solid black;
+  border-bottom: 2px solid black;
+}
+
+// .bordered-table th:nth-child(2),
+// .bordered-table td:nth-child(2) {
+//   border-left: 2px solid black;
+// }
+
+.bordered-table th,
+.bordered-table td {
+  border: 1px solid black;
+}

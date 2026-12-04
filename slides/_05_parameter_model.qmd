@@ -1,3 +1,218 @@
 # Parameter Model
 
 ## Parameter Model
+
+[*Parameter model*]{style="color: green;"}: Describes what we know about the [parameters]{style="color: green;"} before seeing the data.
+
+$$
+\begin{align*}
+    & \color{blue}{\text{Data model}}:        \quad && \color{blue}{[Z \mid Y, \boldsymbol{\theta}]} \\
+    & \color{red}{\text{Process model}}:     \quad && \color{red}{[Y \mid \boldsymbol{\theta}]} \\
+    & \color{green}{\text{Parameter model}}:   \quad && \color{green}{[\boldsymbol{\theta}]}.
+\end{align*}
+$$
+
+ - The parameters are whatever the data and process models leave unknown: $\boldsymbol{\theta} = \{\boldsymbol{\theta}_d, \boldsymbol{\theta}_p\}$
+ - **The parameters and choice of priors are problem dependent**
+ - A common modeling choice is independence, $[\boldsymbol{\theta}] = [\boldsymbol{\theta}_d][\boldsymbol{\theta}_p]$
+ - Here, we treat the parameters are constant in time (drop $t$ subscript from $\boldsymbol{\theta}_{d,t}$ and $\boldsymbol{\theta}_{p,t}$), but this is not always the case
+
+
+## Parameter Model
+### Objective vs. subjective priors
+
+:::: {.columns}
+
+::: {.column width="50%"}
+**Objective**
+
+ - Vague, flat, or reference priors
+ - Lets the data speak, make minimal assumptions
+ - Used when we have little knowledge of a parameter
+:::
+
+::: {.column width="50%"}
+**Subjective**
+
+ - Informative priors
+ - Encodes scientific knowledge, past studies, or expert opinion
+ - Used when we know something about the parameter
+:::
+
+::::
+
+<br>
+
+**Caution**: "vague" is not automatically "neutral." In high dimensions, or for variance parameters, a flat prior can be informative in unintended ways, or lead to an improper posterior.
+
+
+## Parameter Model
+### Subjective priors for DSTMs
+
+In dynamic space-time models, subjective priors are often the better choice.
+
+ - We usually know something about how process (persistence, smoothness, which scales matter)
+ - The number of parameters is large relative to the data, so the prior matters
+ - A prior can incorporate scientific knowledge into the model
+
+The most useful priors are often not on individual parameters, but on the *behavior* the parameters imply.
+
+
+
+## Parameter Model
+### Example: Tropical ocean surface winds
+
+Wikle et al. (2001) modeled tropical surface winds, representing the wind field at multiple spatial resolutions (multiresolution wavelet coefficients).
+
+ - **Science**: the energy of surface winds decays as a power law with spatial frequency (slope near $-5/3$), consistent with turbulence theory
+ - **Prior**: each resolution level gets its own prior on the process variance, centered at the value implied by the decay law
+ - **Subjective/Objective**: tight priors at small and medium scales, diffuse priors at the largest scales where the data are informative
+ - **Why it matters**: without the narrow priors, the posterior wind fields do not follow the $-5/3$ slope across scales
+
+::: aside
+Wikle, C. K., Milliff, R. F., Nychka, D., & Berliner, L. M. (2001). Spatiotemporal hierarchical Bayesian modeling tropical ocean surface winds. Journal of the American Statistical Association.
+:::
+
+
+## Parameter Model
+### The decay law and the prior
+
+```{python}
+#| label: wind-decay
+#| fig-align: center
+#| out-width: 95%
+#| fig-dpi: 200
+fig = plot_wind_decay()
+plt.show()
+```
+
+
+*The prior is where scientific knowledge enters the model.*
+*Here the data cannot identify the small scales alone, so the physics fills the gap.*
+
+
+## Parameter Model
+### Hyperparameters
+
+Priors have parameters too. The parameters of the prior distributions are called *hyperparameters*, denoted $\boldsymbol{\theta}_h$. The parameter model is then $[\boldsymbol{\theta} \mid \boldsymbol{\theta}_h]$.
+
+**Example**: for a variance parameter, take $\sigma^2 \sim IG(a, b)$.
+
+ - $a$ and $b$ are hyperparameters: $\boldsymbol{\theta}_h = \{a, b\}$
+ - The prior mean is $b/(a-1)$ for $a > 1$, so we can choose $a$ and $b$ to match what we expect
+ - Hyperparameters are usually fixed by the modeler, based on science or to make the prior weak
+ - Or they can have their own prior, $[\boldsymbol{\theta}_h]$, which adds another level to the hierarchy
+
+
+## Example 1 - Linear Model
+### Full BHM
+
+Recall the linear model with $\boldsymbol{Y}_t \in \mathbb{R}^n$, for $t = 1, \ldots, T$.
+
+$$
+\begin{align*}
+    & \color{blue}{\text{Data model}}:        \quad && \color{blue}{\boldsymbol{Z}_t = \boldsymbol{H}_t\boldsymbol{Y}_t + \boldsymbol{\epsilon}_t, \quad \boldsymbol{\epsilon}_t \sim iid \, Gau(\boldsymbol{0}, \sigma^2_{\epsilon}\boldsymbol{I})} \\
+    & \color{red}{\text{Process model}}:     \quad && \color{red}{\boldsymbol{Y}_t = \boldsymbol{M}\boldsymbol{Y}_{t-1} + \boldsymbol{\eta}_t, \quad \boldsymbol{\eta}_t \sim iid \, Gau(\boldsymbol{0}, \boldsymbol{Q}_{\eta})} \\
+    &                                         \quad && \color{red}{\boldsymbol{Y}_0 \sim Gau(\boldsymbol{\mu}_0, \boldsymbol{Q}_0)} \\
+    & \color{green}{\text{Parameter model}}:   \quad && \color{green}{[\sigma^2_{\epsilon} \mid a_{\epsilon}, b_{\epsilon}] \, [\boldsymbol{M} \mid \sigma^2_M] \, [\boldsymbol{Q}_{\eta} \mid \nu_{\eta}, \boldsymbol{S}_{\eta}]}
+\end{align*}
+$$
+
+
+where $\boldsymbol{\theta}_d = \{\sigma^2_{\epsilon}\}$, $\boldsymbol{\theta}_p = \{\boldsymbol{M}, \boldsymbol{Q}_{\eta}\}$, and $\boldsymbol{\mu}_0$ and $\boldsymbol{Q}_0$ are specified.
+
+
+## Example 1 - Linear Model
+### Choosing the priors
+
+ - $\sigma^2_{\epsilon} \sim IG(a_{\epsilon}, b_{\epsilon})$
+ - $\text{vec}(\boldsymbol{M}) \sim Gau(\boldsymbol{0}, \sigma^2_M \boldsymbol{I})$
+ - $\boldsymbol{Q}_{\eta} \sim IW(\nu_{\eta}, \boldsymbol{S}_{\eta})$
+
+**Things to think about**:
+
+ - $\boldsymbol{M}$ has $n^2$ unknowns, and the data cannot determine them unless $T \gg n$, so the prior matters a lot
+ - A vague prior on $\boldsymbol{M}$ allows explosive dynamics, so shrinking toward zero (or toward a diagonal) is more sensible
+ - $\boldsymbol{Q}_{\eta}$ has $n(n+1)/2$ unknowns, so it is usually structured (e.g., diagonal)
+ - $\sigma^2_{\epsilon}$ and $\boldsymbol{Q}_{\eta}$ are only weakly separated by the data, so an informative prior on the measurement variance helps
+
+
+## Example 2 - PDE Dynamics
+### Full BHM
+
+Recall the diffusion model with parameter $\lambda$ and boundary values $\boldsymbol{b} = (b_0, b_L)'$.
+
+$$
+\begin{align*}
+    & \color{blue}{\text{Data model}}:        \quad && \color{blue}{\boldsymbol{Z}_t = \boldsymbol{H}_t\boldsymbol{Y}_t + \boldsymbol{\epsilon}_t, \quad \boldsymbol{\epsilon}_t \sim iid \, Gau(\boldsymbol{0}, \sigma^2_{\epsilon}\boldsymbol{I})} \\
+    & \color{red}{\text{Process model}}:     \quad && \color{red}{\boldsymbol{Y}_{t+\Delta t} = \boldsymbol{M}(\lambda)\boldsymbol{Y}_t + \boldsymbol{M}^{(b)}(\lambda)\boldsymbol{b} + \boldsymbol{\eta}_{t+\Delta t}} \\
+    &                                         \quad && \color{red}{\boldsymbol{\eta}_{t+\Delta t} \sim iid \, Gau(\boldsymbol{0}, \sigma^2_{\eta}\boldsymbol{I}) \quad \boldsymbol{Y}_0 = \boldsymbol{0}} \\
+    & \color{green}{\text{Parameter model}}:   \quad && \color{green}{[\sigma^2_{\epsilon} \mid a_{\epsilon}, b_{\epsilon}] \, [\lambda \mid \mu_{\lambda}, \sigma^2_{\lambda}] \, [\boldsymbol{b} \mid \mu_b, \sigma^2_b] \, [\sigma^2_{\eta} \mid a_{\eta}, b_{\eta}]}
+\end{align*}
+$$
+
+
+where $\boldsymbol{\theta}_d = \{\sigma^2_{\epsilon}\}$ and $\boldsymbol{\theta}_p = \{\lambda, \boldsymbol{b}, \sigma^2_{\eta}\}$.
+
+
+## Example 2 - PDE Dynamics
+### Choosing the priors
+
+ - $\sigma^2_{\epsilon} \sim IG(a_{\epsilon}, b_{\epsilon})$ and $\sigma^2_{\eta} \sim IG(a_{\eta}, b_{\eta})$
+ - $\lambda \sim Gau(\mu_{\lambda}, \sigma^2_{\lambda}) \, \mathbb{1}\left(0 < \lambda \leq \tfrac{\Delta x^2}{2 \Delta t}\right)$
+ - $\boldsymbol{b} \sim Gau(\mu_b \boldsymbol{1}, \sigma^2_b \boldsymbol{I})$, or fixed if the boundary values are known
+
+**Things to think about**:
+
+ - $\lambda$ is a physical quantity, so we can often use an informative prior from the science
+ - The truncation keeps $\theta_1 = 1 - 2\lambda\Delta t/\Delta x^2 \geq 0$, which keeps the finite-difference scheme stable
+ - One physical parameter replaces $n^2$ unknowns, so the data can identify it well
+ - $\boldsymbol{\eta}$ absorbs everything the PDE misses, so the prior on $\sigma^2_{\eta}$ controls how much we trust the PDE
+
+
+## Example 3 - Dimension Reduction
+### Full BHM
+
+Recall the reduced-dimension model with $\boldsymbol{\alpha}_t \in \mathbb{R}^{p_{\alpha}}$ and $p_{\alpha} \ll n$.
+
+$$
+\begin{align*}
+    & \color{blue}{\text{Data model}}:        \quad && \color{blue}{\boldsymbol{Z}_t = \boldsymbol{H}_t\boldsymbol{\Phi}_{\alpha}\boldsymbol{\alpha}_t + \boldsymbol{\epsilon}_t, \quad \boldsymbol{\epsilon}_t \sim iid \, Gau(\boldsymbol{0}, \sigma^2_{\epsilon}\boldsymbol{I})} \\
+    & \color{red}{\text{Process model}}:     \quad && \color{red}{\boldsymbol{\alpha}_t = \boldsymbol{M}_{\alpha}\boldsymbol{\alpha}_{t-1} + \boldsymbol{\gamma}_t, \quad \boldsymbol{\gamma}_t \sim iid \, Gau(\boldsymbol{0}, \boldsymbol{Q}_{\gamma})} \\
+    &                                         \quad && \color{red}{\boldsymbol{\alpha}_0 \sim Gau(\boldsymbol{\mu}_{\alpha,0}, \boldsymbol{Q}_{\alpha,0})} \\
+    & \color{green}{\text{Parameter model}}:   \quad && \color{green}{[\sigma^2_{\epsilon} \mid a_{\epsilon}, b_{\epsilon}] \, [\boldsymbol{M}_{\alpha} \mid \sigma^2_M] \, [\boldsymbol{Q}_{\gamma} \mid \nu_{\gamma}, \boldsymbol{S}_{\gamma}]}
+\end{align*}
+$$
+
+where $\boldsymbol{\theta}_d = \{\sigma^2_{\epsilon}\}$, $\boldsymbol{\theta}_p = \{\boldsymbol{M}_{\alpha}, \boldsymbol{Q}_{\gamma}\}$, and $\boldsymbol{\Phi}_{\alpha}$ is treated as known.
+
+**$\boldsymbol{\Phi}_{\alpha}$ is estimated from data.** Compute it from the training period only. Treating it as fixed ignores its uncertainty, and computing it with test data leaks information into the forecasts.
+
+
+## Example 3 - Dimension Reduction
+### Choosing the priors
+
+ - $\sigma^2_{\epsilon} \sim IG(a_{\epsilon}, b_{\epsilon})$
+ - $\text{vec}(\boldsymbol{M}_{\alpha}) \sim Gau(\boldsymbol{0}, \sigma^2_M \boldsymbol{I})$
+ - $\boldsymbol{Q}_{\gamma} \sim IW(\nu_{\gamma}, \boldsymbol{S}_{\gamma})$
+
+**Things to think about**:
+
+ - $\boldsymbol{M}_{\alpha}$ has only $p_{\alpha}^2$ unknowns, so a weakly informative prior is now reasonable
+ - $p_{\alpha}$ is itself a modeling choice, guided by the scree plot, and trades truncation error against the number of parameters
+
+
+## Dimension Reduction and the Parameter Model
+
+| | Example 1 (full) | Example 3 (reduced) |
+|:---|:---:|:---:|
+| Propagator elements | $n^2$ | $p_{\alpha}^2$ |
+| Process covariance elements | $n(n+1)/2$ | $p_{\alpha}(p_{\alpha}+1)/2$ |
+
+<br>
+
+For example, $p_{\alpha} = 10$ gives 100 propagator elements regardless of $n$.
+
+ - Dimension reduction is what makes the parameter model manageable
+ - With few parameters we can reason about the priors, and the data can inform them
+ - The cost is truncation error, which $\boldsymbol{\gamma}_t$ must absorb

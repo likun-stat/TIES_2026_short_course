@@ -1,14 +1,15 @@
 # Process Model
 
+
 ## Process Model
 
 [*Process Model*]{style="color: red;"}: Specifies the dynamic evolution of the spatio-temporal [process]{style="color: red;"}, given some [parameters]{style="color: green;"}.
 
 $$
 \begin{align*}
-    & \color{blue}{\text{Data model}}:        \quad && \color{blue}{[Z \mid Y, \theta]} \\
-    & \color{red}{\text{Process model}}:     \quad && \color{red}{[Y \mid \theta]} \\
-    & \color{green}{\text{Parameter model}}:   \quad && \color{green}{[\theta]}.
+    & \color{blue}{\text{Data model}}:        \quad && \color{blue}{[Z \mid Y, \boldsymbol{\theta}]} \\
+    & \color{red}{\text{Process model}}:     \quad && \color{red}{[Y \mid \boldsymbol{\theta}]} \\
+    & \color{green}{\text{Parameter model}}:   \quad && \color{green}{[\boldsymbol{\theta}]}.
 \end{align*}
 $$
 
@@ -16,23 +17,27 @@ $$
 
 This is where scientific knowledge is incorporated!
 
+
+
+
 ## Process Model
 
 The joint distribution of the process can be decomposed in terms of conditional distributions that respect the time evolution of the spatial process:
 
 $$
 \begin{align*}
-    [Y_0(\boldsymbol{s}), Y_1(\boldsymbol{s}), \ldots, Y_T(\boldsymbol{s})] = \, & [Y_T(\boldsymbol{s})| Y_{T-1}(\boldsymbol{s}), \ldots, Y_0(\boldsymbol{s})] \\
-    & \times [Y_{T-1}(\boldsymbol{s})| Y_{T-2}(\boldsymbol{s}), \ldots, Y_0(\boldsymbol{s})] \\
+    [\boldsymbol{Y}_0, \boldsymbol{Y}_1, \ldots, \boldsymbol{Y}_T] = \, & [\boldsymbol{Y}_T| \boldsymbol{Y}_{T-1}, \ldots, \boldsymbol{Y}_0] \\
+    & \times [\boldsymbol{Y}_{T-1}| \boldsymbol{Y}_{T-2}, \ldots, \boldsymbol{Y}_0] \\
     & \times \ldots \\
-    & \times [Y_{1}(\boldsymbol{s})| Y_0(\boldsymbol{s})] \\
-    & \times [Y_0(\boldsymbol{s})]
+    & \times [\boldsymbol{Y}_{1}| \boldsymbol{Y}_0] \\
+    & \times [\boldsymbol{Y}_0]
 \end{align*}
 $$
 
 ::: aside
-The dependence on parameters $\theta$ has been suppressed for now.
+The dependence on parameters $\boldsymbol{\theta}$ has been suppressed for now.
 :::
+
 
 
 ## Process Model
@@ -42,11 +47,14 @@ If we make a Markov assumption --- the future state only depends on the current 
 
 $$
 \begin{align*}
-    [Y_t(\boldsymbol{s})| Y_{t-1}(\boldsymbol{s}), \ldots, Y_0(\boldsymbol{s}), \{\boldsymbol{\theta}_{p,t}\}_{t=0}^T] = [Y_t(\boldsymbol{s})| Y_{t-1}(\boldsymbol{s}), \boldsymbol{\theta}_{p,t}]
+    [\boldsymbol{Y}_t| \boldsymbol{Y}_{t-1}, \ldots, \boldsymbol{Y}_0, \{\boldsymbol{\theta}_{p,t}\}_{t=0}^T] = [\boldsymbol{Y}_t| \boldsymbol{Y}_{t-1}, \boldsymbol{\theta}_{p,t}]
 \end{align*}
 $$
 
 for $t = 1, 2, \ldots .$
+
+
+
 
 ## Process Model
 
@@ -56,7 +64,7 @@ This allows us to write
 
 $$
 \begin{align*}
-    [Y_0(\boldsymbol{s}), \ldots, Y_T(\boldsymbol{s})| \{\boldsymbol{\theta}_{p,t}\}_{t=0}^T] = \left( \prod_{t=1}^T [Y_t(\boldsymbol{s})|Y_{t-1}(\boldsymbol{s}), \boldsymbol{\theta}_{p,t}] \right)[Y_0(\boldsymbol{s})|\boldsymbol{\theta}_{p,0}].
+    [\boldsymbol{Y}_0, \ldots, \boldsymbol{Y}_T| \{\boldsymbol{\theta}_{p,t}\}_{t=0}^T] = \left( \prod_{t=1}^T [\boldsymbol{Y}_t|\boldsymbol{Y}_{t-1}, \boldsymbol{\theta}_{p,t}] \right)[\boldsymbol{Y}_0|\boldsymbol{\theta}_{p,0}].
 \end{align*}
 $$
 
@@ -69,15 +77,14 @@ Can consider higher-order Markovian structure, expand accordingly.
 ## Process Model
 $$
 \begin{align*}
-    Y_t(\boldsymbol{s}) = M(Y_{t-1}(\boldsymbol{s}), \boldsymbol{\theta}_{p,t}, \eta_t(\boldsymbol{s})), \quad t = 1, 2, \ldots
+    Y_t(\boldsymbol{s}) = M(\boldsymbol{Y}_{t-1}, \boldsymbol{\theta}_{p,t}, \eta_t(\boldsymbol{s})), \quad t = 1, 2, \ldots
 \end{align*}
 $$
 
  - $M$ is the evolution operator, can be linear or nonlinear
  - $\boldsymbol{\theta}_{p,t}$ are process parameters of interest
  - $\eta_t(\boldsymbol{s})$ is a spatial noise process (generally independent in time)
- - $[Y_t(\boldsymbol{s})|Y_{t-1}(\boldsymbol{s})]$ can be Gaussian or non-Gaussian
-    Gaussian is a very common assumption
+ - $[\boldsymbol{Y}_t|\boldsymbol{Y}_{t-1}]$ can be Gaussian or non-Gaussian; Gaussian is a very common assumption
 
 
 
@@ -142,7 +149,7 @@ $$
 Denote $\boldsymbol{Y}_t = (Y_t(\boldsymbol{s}_1), Y_t(\boldsymbol{s}_2), Y_t(\boldsymbol{s}_3))'$, $\boldsymbol{M} = \{m_{ij}\}_{i,j = 1, 2, 3}$, and $\boldsymbol{\eta}_t = (\eta_t(\boldsymbol{s}_1), \eta_t(\boldsymbol{s}_2), \eta_t(\boldsymbol{s}_3))'$.
 
  - $\boldsymbol{M}$ describes how the process at location $j$ from the previous time influences the process at location $i$ of the current time.
- - $\boldsymbol{\eta}_t$ accounts for *model* uncertainty (i.e., all models are wrong but some are useful).
+ - $\boldsymbol{\eta}_t$ accounts for *process* uncertainty (i.e., all models are wrong but some are useful).
 
 
 
@@ -156,9 +163,10 @@ $$
 \end{align*}
 $$
 
- - $\boldsymbol{Y}_t \in \mathbb{R}^{n}$ is mean zero (or substitue $\boldsymbol{Y}_t$ with $\boldsymbol{Y}_t - \boldsymbol{\mu}_t$)
- - $\boldsymbol{M} \in \mathbb{R}^{n \times n}$ is the *propogator matrix* (A.K.A. transition or redistribution matrix)
+ - $\boldsymbol{Y}_t \in \mathbb{R}^{n}$ is mean zero (or substitute $\boldsymbol{Y}_t$ with $\boldsymbol{Y}_t - \boldsymbol{\mu}_t$)
+ - $\boldsymbol{M} \in \mathbb{R}^{n \times n}$ is the *propagator matrix* (A.K.A. transition or redistribution matrix)
  - $\boldsymbol{Q}_{\eta} \in \mathbb{R}^{n \times n}$ is the process covariance matrix
+
 
 
 ## Example 1 - Linear Model
@@ -188,10 +196,12 @@ For linear ODE/PDE, finite differencing implies first-order linear Markov proper
 Take the general PDE
 $$
 \begin{align*}
-    \frac{\partial Y}{\partial t} = M(Y, \boldsymbol{\theta})
+    \frac{\partial Y}{\partial t} = f(Y, \boldsymbol{\theta})
 \end{align*}
 $$
-where $M$ is some function of the variable of interest $Y$ and process model parameters $\boldsymbol{\theta}$.
+where $f$ is some function of the variable of interest $Y$ and process model parameters $\boldsymbol{\theta}$.
+
+
 
 
 ## Example 2 - PDE Dynamics
@@ -199,7 +209,7 @@ where $M$ is some function of the variable of interest $Y$ and process model par
 Finite differencing (written generally) suggests
 $$
 \begin{align*}
-    \frac{\partial Y}{\partial t} = M(Y, \boldsymbol{\theta})
+    \frac{\partial Y}{\partial t} = f(Y, \boldsymbol{\theta})
 \end{align*}
 $$
 
@@ -207,11 +217,11 @@ becomes
 
 $$
 \begin{align*}
-    \boldsymbol{Y}_t(\boldsymbol{s}) =  M(\boldsymbol{Y}_{t - \Delta t}(\boldsymbol{s}), \boldsymbol{\theta}) + \boldsymbol{\eta}_t,
+    \boldsymbol{Y}_{t + \Delta t} =  M(\boldsymbol{Y}_{t}, \boldsymbol{\theta}) + \boldsymbol{\eta}_{t + \Delta t},
 \end{align*}
 $$
 
-where $\boldsymbol{\eta}_t$ accounts for process model misspecification, discritization error, and/or stochastic forcing.
+where $\boldsymbol{\eta}_{t + \Delta t}$ accounts for process model misspecification, discretization error, and/or stochastic forcing.
 
 
 
@@ -224,8 +234,8 @@ $$
     \frac{\partial Y}{\partial t} = \lambda \frac{\partial^2 Y}{\partial x^2},
 \end{align*}
 $$
-where $\boldsymbol{\theta}_p \equiv \lambda$ is the diffusion coeffocient.
-Assume boundary conditions $Y_t(0) = Y_0$ and $Y_t(L) = Y_L$ and initial condition $Y_0(x) = 0$.
+where $\boldsymbol{\theta}_p \equiv \lambda$ is the diffusion coefficient.
+Assume boundary conditions $Y_t(0) = b_0$ and $Y_t(L) = b_L$ and initial condition $Y_0(x) = 0$.
 
 
 
@@ -300,8 +310,8 @@ $$
 \simeq
 \begin{bmatrix}
     \theta_1(x_1) & \theta_2(x_1) & 0             \\
-    \theta_3(x_2) & \theta_1(x_2) & \theta_2(x_2) \\
-    0             & \theta_3(x_3) & \theta_1(x_3)
+    \theta_2(x_2) & \theta_1(x_2) & \theta_2(x_2) \\
+    0             & \theta_2(x_3) & \theta_1(x_3)
 \end{bmatrix}
 \begin{bmatrix}
     Y_t(x_1) \\
@@ -310,13 +320,13 @@ $$
 \end{bmatrix}
 +
 \begin{bmatrix}
-    \theta_3(x_1) & 0             \\
+    \theta_2(x_1) & 0             \\
     0             & 0             \\
     0             & \theta_2(x_3)
 \end{bmatrix}
 \begin{bmatrix}
-    Y_0 \\
-    Y_L
+    b_0 \\
+    b_L
 \end{bmatrix}
 \end{align*}
 $$
@@ -325,26 +335,26 @@ or
 
 $$
 \begin{align*}
-    \boldsymbol{Y}_{t + \Delta t} \simeq \boldsymbol{M}(\boldsymbol{\theta})\boldsymbol{Y}_{t} + \boldsymbol{M}^{(b)}(\boldsymbol{\theta})\boldsymbol{Y}^{(b)}_{t},
+    \boldsymbol{Y}_{t + \Delta t} \simeq \boldsymbol{M}(\lambda)\boldsymbol{Y}_{t} + \boldsymbol{M}^{(b)}(\lambda)\boldsymbol{b},
 \end{align*}
 $$
 
-where $\boldsymbol{M}^{(b)}(\boldsymbol{\theta})$ is the boundary propogator matrix and $\boldsymbol{Y}^{(b)}_{t} \equiv (Y_0, Y_L)'$.
+where $\boldsymbol{M}^{(b)}(\lambda)$ is the boundary propagator matrix and $\boldsymbol{b} \equiv (b_0, b_L)'$.
 
 
 ## Example 2 - PDE Dynamics
 
-We can place priors on the inital and boundary conditions, or fix them if they are known.
+We can place priors on the initial and boundary conditions, or fix them if they are known.
 Accounting for discretization error and uncertainty from model misspecification, 
 $$
 \begin{align*}
-    \boldsymbol{Y}_{t + \Delta t} \simeq \boldsymbol{M}(\boldsymbol{\theta})\boldsymbol{Y}_{t} + \boldsymbol{M}^{(b)}(\boldsymbol{\theta})\boldsymbol{Y}^{(b)}_{t} + \boldsymbol{\eta}_{t + \Delta t},
+    \boldsymbol{Y}_{t + \Delta t} \simeq \boldsymbol{M}(\lambda)\boldsymbol{Y}_{t} + \boldsymbol{M}^{(b)}(\lambda)\boldsymbol{b} + \boldsymbol{\eta}_{t + \Delta t},
 \end{align*}
 $$
-where commonly $\boldsymbol{\eta}_{t} \sim iid \, Gau(\boldsymbol{0}, \boldsymbol{Q}_{\eta})$.
+where commonly $\boldsymbol{\eta}_{t + \Delta t} \sim iid \, Gau(\boldsymbol{0}, \boldsymbol{Q}_{\eta})$.
 
 ::: aside
-When this example is generalized to $n$ locations, $\boldsymbol{M}(\boldsymbol{\theta})$ is tridiagonal (elements on the three main diagonals and 0 elsewhere).
+When this example is generalized to $n$ locations, $\boldsymbol{M}(\lambda)$ is tridiagonal (elements on the three main diagonals and 0 elsewhere).
 :::
 
 
@@ -358,25 +368,28 @@ $$
 \end{align*}
 $$
 but now assume a *spectral* representation of $\boldsymbol{Y}_t$.
-That is, expand $\boldsymbol{Y}_t$ using a complete class of spatial spectral basis vectors, denoted as $\boldsymbol{\Phi}$, as
+That is, expand $\boldsymbol{Y}_t$ using a complete class of spatial spectral basis vectors, denoted as $\boldsymbol{\Phi}$ (for example, the EOFs $\boldsymbol{\Psi}$), as
 $$\boldsymbol{Y}_t = \boldsymbol{\Phi}\boldsymbol{\alpha}_t,$$
 where $\boldsymbol{\alpha}_t$ are spectral coefficients.
 
 
+
 ## Example 3 - Dimension Reduction
 
-This results in the equivalen dynamical relationship
+This results in the equivalent dynamical relationship
 $$
 \begin{align*}
     \boldsymbol{\alpha}_t = \boldsymbol{M}_{\alpha}\boldsymbol{\alpha}_{t-1} + \boldsymbol{\gamma}_t,
 \end{align*}
 $$
-where $\boldsymbol{M}_{\alpha} = (\boldsymbol{\Phi}'\boldsymbol{\Phi})^{-1}\boldsymbol{\Phi}'\boldsymbol{M}\boldsymbol{\Phi}$ is the spectral propogator matrix and $\boldsymbol{\gamma}_t = (\boldsymbol{\Phi}'\boldsymbol{\Phi})^{-1}\boldsymbol{\Phi}'\boldsymbol{\eta}_t$ is the spectral-transformed noise process.
+where $\boldsymbol{M}_{\alpha} = (\boldsymbol{\Phi}'\boldsymbol{\Phi})^{-1}\boldsymbol{\Phi}'\boldsymbol{M}\boldsymbol{\Phi}$ is the spectral propagator matrix and $\boldsymbol{\gamma}_t = (\boldsymbol{\Phi}'\boldsymbol{\Phi})^{-1}\boldsymbol{\Phi}'\boldsymbol{\eta}_t$ is the spectral-transformed noise process.
 
 
 ::: aside
 If the basis vectors are orthogonal, then $\boldsymbol{\Phi}'\boldsymbol{\Phi} = \boldsymbol{I}$.
 :::
+
+
 
 
 ## Example 3 - Dimension Reduction
@@ -395,7 +408,7 @@ plt.show()
 
 ## Example 3 - Dimension Reduction
 
-The *skree* plot shows how much variance the first $p_{\alpha}$ components capture.
+The *scree* plot shows how much variance the first $p_{\alpha}$ components capture.
 
 ```{python}
 #| label: scree-plot
@@ -413,8 +426,8 @@ plt.show()
 Therefore, we keep the first $p_{\alpha}$ columns of $\boldsymbol{\Phi}$,
 $$
 \begin{align*}
-    \boldsymbol{Z}_t & = \boldsymbol{\Phi}_{\alpha}\boldsymbol{\alpha}_{t} + \boldsymbol{\epsilon}_t \\
-    \boldsymbol{\alpha}_{t} & = \boldsymbol{M}_{\alpha}\boldsymbol{\alpha}_{t-1} + \boldsymbol{\eta}_t,
+    \boldsymbol{Z}_t & = \boldsymbol{H}_t\boldsymbol{\Phi}_{\alpha}\boldsymbol{\alpha}_{t} + \boldsymbol{\epsilon}_t \\
+    \boldsymbol{\alpha}_{t} & = \boldsymbol{M}_{\alpha}\boldsymbol{\alpha}_{t-1} + \boldsymbol{\gamma}_t,
 \end{align*}
 $$
-where $\boldsymbol{\Phi}_{\alpha}$ contains the first $p_{\alpha}$ columns of $\boldsymbol{\Phi}$, and $\boldsymbol{\eta}_t$ now accounts for truncation error.
+where $\boldsymbol{\Phi}_{\alpha}$ contains the first $p_{\alpha}$ columns of $\boldsymbol{\Phi}$ ($\boldsymbol{H}_t = \boldsymbol{I}$ when every location is observed), and $\boldsymbol{\gamma}_t$ now accounts for truncation error.

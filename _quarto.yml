@@ -7,7 +7,7 @@ project:
 
 format:
   revealjs:
-    theme: default
+    theme: [default, custom.scss]
     slide-number: true
     embed-resources: true
     fig-dpi: 200

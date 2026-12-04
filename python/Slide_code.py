@@ -7,6 +7,7 @@ import xarray as xr
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 from matplotlib.patches import Rectangle
+from functools import lru_cache
 
 plt.rcParams.update({"font.size": 14})
 
@@ -412,4 +413,195 @@ def plot_cov_map(tau=0, kind="corr", figsize=(12, 4.8), title=None):
                  f"({LAT_REF:.1f}°N, {LON_REF:.1f}°E)")
     ax.set_title(title, loc="left", fontsize=15, fontweight="bold")
     fig.tight_layout()
+    return fig
+
+
+def plot_wind_decay(d=5/3, h=0.4, n_levels=6, k_cut=200, cliff_power=12,
+                    offsets=(1.0, 0.5, 0.5), figsize=(14, 4.5), seed=1):
+    """Schematic (not data).
+
+    Left: energy vs. spatial frequency, three curves offset vertically for clarity.
+      Top, dashed: the physical law S(k) ~ k^(-d).
+      Middle: result with a science-driven prior (follows the law at all scales).
+      Bottom: result without it (follows the law at large scales, then drops off
+      a cliff past k_cut). cliff_power controls how sharp the drop is.
+      A red ellipse marks the variance missing from the posterior without the prior.
+    Right: (1 - h^2) * 2^(-l(1+d) - 1), relative to level 1.
+    """
+    rng = np.random.default_rng(seed)
+    k = np.logspace(0, 3, 300)
+
+    S_law = k ** (-d)
+    S_bad = S_law / (1 + (k / k_cut) ** cliff_power)   # follows the law, then plunges
+
+    noise = lambda: np.exp(rng.normal(0, 0.06, k.size))  # so results look like estimates
+    S_good_res = offsets[1] * S_law * noise()
+    S_bad_res = offsets[2] * S_bad * noise()
+
+    l = np.arange(1, n_levels + 1)
+    prior_mean = (1 - h**2) * 2.0 ** (-l * (1 + d) - 1)
+    prior_mean = prior_mean / prior_mean[0]
+
+    y_lo = S_law.min() * offsets[2] * 0.01   # bottom of the left panel
+
+    fig, axes = plt.subplots(1, 2, figsize=figsize, constrained_layout=True)
+
+    ax = axes[0]
+    ax.loglog(k, offsets[0] * S_law, color="black", lw=1.5, ls="--",
+              label=r"physical law (slope $-5/3$)")
+    ax.loglog(k, S_good_res, color="C2", lw=2.2, label="with science-driven prior")
+    ax.loglog(k, S_bad_res, color="C1", lw=2.2, label="without science-driven prior")
+    ax.axvline(k_cut, color="#888888", lw=1, ls=":")
+    ax.set_ylim(y_lo, 3)
+
+    # --- missing variance: red ellipse in the gap between the two curves ---
+    lx_c, lx_h = 2.7, 0.4                          # center / half-width in log10(k)
+    y_hi = offsets[1] * (10 ** lx_c) ** (-d)         # green curve at the center
+    ly_c = 0.5 * (np.log10(y_lo) + np.log10(y_hi))   # center in log10(energy)
+    ly_h = 0.42 * (np.log10(y_hi) - np.log10(y_lo))  # half-height in log10(energy)
+    th = np.linspace(0, 2 * np.pi, 200)
+    ax.plot(10 ** (lx_c + lx_h * np.cos(th)), 10 ** (ly_c + ly_h * np.sin(th)),
+            color="red", lw=2.5, zorder=5)
+    ax.text(10 ** lx_c, 10 ** ly_c, "Missing variance\nin the posterior",
+            color="red", ha="center", va="center", fontsize=10.5,
+            fontweight="bold", zorder=5)
+
+    ax.set(xlabel="←  larger spatial scale   |   smaller spatial scale  →",
+           ylabel="Energy (curves offset for clarity)",
+           title="Energy spectrum")
+    ax.tick_params(which="both", labelbottom=False, labelleft=False)
+    ax.grid(alpha=0.3, which="both")
+    ax.legend(frameon=False, fontsize=12, loc="lower left")
+
+    ax = axes[1]
+    ax.bar(l, prior_mean, color="C2")
+    ax.set_yscale("log")
+    ax.set_xticks(l)
+    ax.set(xlabel="Resolution level (1 = coarsest, larger = finer)",
+           ylabel="Prior mean of process variance (relative)",
+           title="Prior respects the law at each level")
+    ax.tick_params(axis="y", which="both", labelleft=False)
+    ax.grid(alpha=0.3, axis="y", which="both")
+
+    return fig
+
+
+
+
+# ------------------------------------------------- forecasts (worked example)
+# Reads the saved posterior from results/, so Stan is not needed to build the slides.
+TAU = 6
+P_ALPHA = 10
+FIT_FILE = ROOT / "results" / f"dstm_linear_p{P_ALPHA}_tau{TAU}.nc"
+
+Phi = Vt[:P_ALPHA].T                                          # (m, p_alpha), training EOFs
+time_all = np.concatenate([train.time.values, test.time.values])
+alpha_all = np.vstack([Xc @ Phi, (X_test - mu) @ Phi])        # Phi' Z_t, train then test
+T_all = len(time_all)
+
+# Niño 3.4 weights over ocean cells, cos-latitude weighted, same order as the columns of X
+_lat, _lon = train.latitude.values, train.longitude.values
+_in_box = ((_lat >= S) & (_lat <= N))[:, None] & ((_lon >= W) & (_lon <= E))[None, :]
+_w_grid = np.cos(np.deg2rad(_lat))[:, None] * _in_box * ocean.values
+_w_nino = _w_grid[ocean.values]
+_w_nino = _w_nino / _w_nino.sum()
+
+
+@lru_cache(maxsize=None)
+def _forecast(seed=1):
+    """Posterior predictive draws of alpha_{t+TAU} for origins Jul 2025 - Oct 2026,
+    i.e. targets Jan 2026 - Apr 2027. Cached, so the file is read and sampled once."""
+    if not FIT_FILE.exists():
+        raise FileNotFoundError(f"{FIT_FILE.name} not found in results/")
+    with xr.open_datatree(FIT_FILE) as tree:
+        post = tree["posterior"].to_dataset().load()
+    assert int(post.attrs["p_alpha"]) == P_ALPHA and int(post.attrs["tau"]) == TAU
+
+    M = post["M"].values.reshape(-1, P_ALPHA, P_ALPHA)
+    Sigma = post["Sigma_eta"].values.reshape(-1, P_ALPHA, P_ALPHA)
+    n_draws = M.shape[0]
+
+    origins = np.arange(T - TAU, T_all)
+    times = (time_all[origins].astype("datetime64[M]") + TAU).astype("datetime64[D]")
+
+    rng = np.random.default_rng(seed)
+    L = np.linalg.cholesky(Sigma)
+    eta = np.einsum("dij,dfj->dfi", L,
+                    rng.standard_normal((n_draws, len(origins), P_ALPHA)))
+    alpha_fc = np.einsum("dij,fj->dfi", M, alpha_all[origins]) + eta
+    return dict(times=times, alpha_fc=alpha_fc)
+
+
+def _to_grid(vec):
+    g = np.full(ocean.shape, np.nan)
+    g[ocean.values] = vec
+    return g
+
+
+def plot_forecast_maps(target="2026-10", limit=4.0, width=14, figsize=None):
+    """Observed, forecast mean, and 95% limits of the TAU-month-ahead SST anomaly
+    for one target month (2026-01 to 2026-10)."""
+    f = _forecast()
+    months = np.datetime_as_string(f["times"], unit="M")
+    hits = np.flatnonzero(months == target)
+    if len(hits) == 0 or hits[0] >= len(X_test):
+        raise ValueError("target must be a month from 2026-01 to 2026-10")
+    k = int(hits[0])
+
+    a = f["alpha_fc"][:, k, :].astype("float32")
+    draws = a @ Phi.T.astype("float32") + mu.astype("float32")      # (n_draws, m)
+    fc_mean = draws.mean(axis=0)
+    fc_lo, fc_hi = np.quantile(draws, [0.025, 0.975], axis=0)
+    del draws
+
+    panels = [("Observed", X_test[k]), ("Forecast mean", fc_mean),
+              ("Lower 95% limit", fc_lo), ("Upper 95% limit", fc_hi)]
+
+    lon, lat = train.longitude.values, train.latitude.values
+    if figsize is None:
+        figsize = (width, 2 * ((width / 2) * np.ptp(lat) / np.ptp(lon) + 0.9) + 0.5)
+    fig, axes = plt.subplots(2, 2, figsize=figsize, constrained_layout=True)
+    for ax, (ttl, vec) in zip(axes.ravel(), panels):
+        im = ax.pcolormesh(lon, lat, _to_grid(vec), cmap="RdBu_r", vmin=-limit,
+                           vmax=limit, shading="auto", rasterized=True)
+        ax.set_facecolor("#e6e6e6")
+        add_coast(ax)
+        ax.set_aspect("equal")
+        ax.set_title(ttl)
+    for ax in axes[1]:
+        ax.set_xlabel("Longitude (°E)")
+    for ax in axes[:, 0]:
+        ax.set_ylabel("Latitude (°N)")
+    fig.colorbar(im, ax=list(axes.ravel()), shrink=0.8, pad=0.02,
+                 label="SST anomaly (°C)")
+    fig.suptitle(f"{TAU}-month-ahead forecast of SST anomaly, {target}", fontsize=15)
+    return fig
+
+
+def plot_nino_forecast(extended=False, figsize=(12, 4.5)):
+    """Niño 3.4 TAU-month-ahead forecasts. extended=False: Jan-Oct 2026 (observed).
+    extended=True: through Apr 2027, with the unobserved months shaded."""
+    f = _forecast()
+    n_obs = len(X_test)
+    n = len(f["times"]) if extended else n_obs
+    times = f["times"][:n]
+
+    draws = mu @ _w_nino + f["alpha_fc"][:, :n, :] @ (Phi.T @ _w_nino)   # (n_draws, n)
+    mean = draws.mean(axis=0)
+    lo, hi = np.quantile(draws, [0.025, 0.975], axis=0)
+    obs = X_test @ _w_nino
+
+    fig, ax = plt.subplots(figsize=figsize, constrained_layout=True)
+    ax.fill_between(times, lo, hi, color="C0", alpha=0.25, label="95% forecast interval")
+    ax.plot(times, mean, color="C0", lw=2, label="Forecast mean")
+    ax.plot(times[:n_obs], obs, "o-", color="k", ms=5, lw=1, label="Observed")
+    if extended:
+        ax.axvspan(times[n_obs - 1], times[-1], color="0.5", alpha=0.10, lw=0,
+                   label="No observations yet")
+    ax.axhline(0, color="k", lw=0.5)
+    ax.set_ylabel("Niño 3.4 anomaly (°C)")
+    span = "Jan 2026 to Apr 2027" if extended else "2026"
+    ax.set_title(f"Niño 3.4, {TAU}-month-ahead forecasts, {span}",
+                 loc="left", fontsize=15, fontweight="bold")
+    ax.legend(frameon=False, loc="upper left")
     return fig

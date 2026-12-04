@@ -41,7 +41,7 @@ Some sub-goals are:
 
  - Can be considered from either a spatial or temporal perspective
  - For this course, generally consider discrete in time and either geostatistical or areal/lattice in space
- - Our main motivating example will the be sea surface temperature (SST) anomalies in the Pacific
+ - Our main motivating example will be sea surface temperature (SST) anomalies in the Pacific
 
 
 #### Things to think about
@@ -157,10 +157,12 @@ $$ \prod_t [\boldsymbol{Z}_t | \boldsymbol{Y}_t] [\boldsymbol{Y}_t | f(\boldsymb
 
 ## Some Preliminary Notation
 
-Let $\{Z_t(\boldsymbol{s}): \boldsymbol{s} \in D_s; \, t = 0, 1, \ldots \}$ denote some data at spatial locations $\{\boldsymbol{s}_i: i = 1, \ldots, m \}$ and times $\{t_j: j = 1, \ldots, T \}$.
+Let $\{Z_t(\boldsymbol{s}): \boldsymbol{s} \in D_s; \, t = 1, 2, \ldots \}$ denote some data at spatial locations $\{\boldsymbol{s}_i: i = 1, \ldots, m \}$ and times $t = 1, \ldots, T$.
 
 
 For now, don't worry about the spatial domain, spatial dimension, or discrete vs. continuous time.
+
+
 
 
 ## Exploratory Methods
@@ -168,18 +170,19 @@ For now, don't worry about the spatial domain, spatial dimension, or discrete vs
 
 $$
 \begin{align}
-   \widehat{\mu}(\boldsymbol{s}_i) \equiv \frac{1}{T} \sum_{j=1}^T Z_{t_j}(\boldsymbol{s}_i) & \qquad \text{spatial mean} \\
-   \widehat{\mu}_{t_j} \equiv \frac{1}{m} \sum_{i=1}^m Z_{t_j}(\boldsymbol{s}_i) & \qquad \text{temporal mean}
+   \widehat{\mu}(\boldsymbol{s}_i) \equiv \frac{1}{T} \sum_{t=1}^T Z_{t}(\boldsymbol{s}_i) & \qquad \text{spatial mean} \\
+   \widehat{\mu}_{t} \equiv \frac{1}{m} \sum_{i=1}^m Z_{t}(\boldsymbol{s}_i) & \qquad \text{temporal mean}
 \end{align}
 $$
 
 And the corresponding mean vectors
 $$
 \begin{align}
-   \widehat{\boldsymbol{\mu}}^s \equiv (\widehat{\mu}(\boldsymbol{s}_1), \ldots, \widehat{\mu}(\boldsymbol{s}_m))'  & \qquad \text{length-}m \text{ spatial vector} \\
-   \widehat{\boldsymbol{\mu}}^t \equiv (\widehat{\mu}_{1}, \ldots, \widehat{\mu}_{T})'  & \qquad \text{length-}T\text{ temporal vector}
+   \widehat{\boldsymbol{\mu}}_{\text{space}} \equiv (\widehat{\mu}(\boldsymbol{s}_1), \ldots, \widehat{\mu}(\boldsymbol{s}_m))'  & \qquad \text{length-}m \text{ spatial vector} \\
+   \widehat{\boldsymbol{\mu}}_{\text{time}} \equiv (\widehat{\mu}_{1}, \ldots, \widehat{\mu}_{T})'  & \qquad \text{length-}T\text{ temporal vector}
 \end{align}
 $$
+
 
 
 ## Exploratory Methods
@@ -198,27 +201,8 @@ plt.show()
 ```
 
 
-<!-- ## Exploratory Methods
 
 
-::: {style="font-size: 0.75em;"}
-
-When doing model building, it is crucial to have a good understanding of the data and underlying patterns.
-
-
-Let $\{Z_t(\boldsymbol{s}): \boldsymbol{s} \in D_s; \, t = 0, 1, \ldots \}$ denote data over some spatial domain $D_s \in \mathbb{R}^{d}$.
-
- - $d = 1$ single longitude or latitude
- - $d = 2$: longitude and latitude
- - $d = 2$: longitude, latitude, and vertical
-
-Spatial locations can be continuous or discrete. Here, $t$ are discrete intervals of continuous time (we are not going to discuss the continuous time formulation) and assumed to have equal spacing (without loss of generality).
-
-::: aside
-$Z_t(\boldsymbol{s})$ can be multivariate: $\boldsymbol{Z}_t(\boldsymbol{s}) \in \mathbb{R}^k$ where $\boldsymbol{Z}_t(\boldsymbol{s}) \equiv (Z_{1t}(\boldsymbol{s}), \ldots, Z_{kt}(\boldsymbol{s}))'$
-:::
-
-::: -->
 
 
 
@@ -232,7 +216,7 @@ The *empirical lag-$\tau$ covariance* between locations $\boldsymbol{s}_i$ and $
 
 $$
 \begin{align}
-   \widehat{C}^{(\tau)}(\boldsymbol{s}_i, \boldsymbol{s}_k) \equiv \frac{1}{T - \tau} \sum_{j = \tau + 1}^{T} (Z_{t_j}(\boldsymbol{s}_i) - \widehat{\mu}(\boldsymbol{s}_i))(Z_{t_j - \tau}(\boldsymbol{s}_k) - \widehat{\mu}(\boldsymbol{s}_k))
+   \widehat{C}^{(\tau)}(\boldsymbol{s}_i, \boldsymbol{s}_k) \equiv \frac{1}{T - \tau} \sum_{t = \tau + 1}^{T} (Z_{t}(\boldsymbol{s}_i) - \widehat{\mu}(\boldsymbol{s}_i))(Z_{t - \tau}(\boldsymbol{s}_k) - \widehat{\mu}(\boldsymbol{s}_k))
 \end{align}
 $$
 for $\tau = 0, 1, \ldots, T-1$.
@@ -240,16 +224,16 @@ for $\tau = 0, 1, \ldots, T-1$.
 The corresponding $m \times m$ spatial covariance matrix is
 $$
 \begin{align}
-   \widehat{\boldsymbol{C}}^{(\tau)} \equiv \frac{1}{T - \tau} \sum_{j = \tau + 1}^{T} (\boldsymbol{Z}_{t_j} - \widehat{\boldsymbol{\mu}}^{s})(\boldsymbol{Z}_{t_j - \tau} - \widehat{\boldsymbol{\mu}}^{s})'.
+   \widehat{\boldsymbol{C}}^{(\tau)} \equiv \frac{1}{T - \tau} \sum_{t = \tau + 1}^{T} (\boldsymbol{Z}_{t} - \widehat{\boldsymbol{\mu}}_{\text{space}})(\boldsymbol{Z}_{t - \tau} - \widehat{\boldsymbol{\mu}}_{\text{space}})'.
 \end{align}
 $$
 with *empirical lag-$\tau$ correlation matrix*
 $$
 \begin{align}
-   \widehat{\boldsymbol{R}}^{(\tau)} \equiv \widehat{\boldsymbol{D}}^{-1/2} \widehat{\boldsymbol{C}}^{(\tau)} \widehat{\boldsymbol{D}}^{-1/2}
-\end{align},
+   \widehat{\boldsymbol{R}}^{(\tau)} \equiv \widehat{\boldsymbol{D}}^{-1/2} \widehat{\boldsymbol{C}}^{(\tau)} \widehat{\boldsymbol{D}}^{-1/2},
+\end{align}
 $$
-where $\widehat{\boldsymbol{D}}^{-1/2} \equiv \text{diag}(\widehat{\boldsymbol{C}}^{(\tau)})$.
+where $\widehat{\boldsymbol{D}} \equiv \text{diag}(\widehat{\boldsymbol{C}}^{(0)})$ holds the variances at each location.
 
 :::
 
@@ -308,25 +292,25 @@ $$
    \boldsymbol{C}^{(0)} = \boldsymbol{\Psi}\boldsymbol{\Lambda}\boldsymbol{\Psi}'
 \end{align}
 $$
-where $\boldsymbol{\Psi}$ are spatially indexed eigenvectors and $\boldsymbol{\Lambda} = diag(\lambda_1, \ldots, \lambda_m)$ are the non-negative eigenvectors.
+where $\boldsymbol{\Psi}$ are spatially indexed eigenvectors and $\boldsymbol{\Lambda} = diag(\lambda_1, \ldots, \lambda_m)$ are the eigenvectors.
 The eigenvectors $\boldsymbol{\Psi}$ are termed the spatial "EOFs".
+
 
 
 ## Exploratory Methods
 ### Empirical Orthogonal Function (EOF)
 
-An equivalent definition can be derived using SVD, where the *detrended* $T \times m$ matrix $\boldsymbol{Z}$ can be decomposed as 
+An equivalent definition can be derived using SVD. Let $\boldsymbol{Z}$ be the $T \times m$ matrix whose $t$th row is $(\boldsymbol{Z}_t - \widehat{\boldsymbol{\mu}}_{\text{space}})'$. Then $\boldsymbol{Z}$ can be decomposed as
 $$
 \begin{align}
    \boldsymbol{Z} = \boldsymbol{U}\boldsymbol{D}\boldsymbol{V}',
 \end{align}
 $$
-with $\boldsymbol{\Psi} = \boldsymbol{V}$ the spatial EOFs and $\sqrt{T - 1} \boldsymbol{U}\boldsymbol{D}$ the normalized principal component time series.
+with $\boldsymbol{\Psi} = \boldsymbol{V}$ the spatial EOFs and $\sqrt{T-1} \, \boldsymbol{U}$ the normalized principal component time series.
 
 1. This does not require the covariance matrix $\boldsymbol{C}^{(0)}$
 2. We get the normalized PC time series and EOFs simultaneously
 3. Works for nonsymmetric matrices with $T < m$ (which causes problems for the covariance matrix)
-
 
 
 ## Exploratory Methods
@@ -376,7 +360,7 @@ If in doubt, create a plot. The goal is to understand the structure of the data.
  - Dependence across space and time.
  - A distinction between the physical system and measurements of it.
  - Forecasting an evolving, only partially observed process.
- - Different sources of uncertainty (measurement, model, parameter, etc.).
+ - Different sources of uncertainty (measurement, process, parameter, etc.).
 
 These can be packaged into a *Bayesian Hierarchical Model*
 

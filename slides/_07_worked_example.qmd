@@ -1,3 +1,141 @@
 # Worked Example
 
 ## Worked Example
+### Goal and data
+
+**Goal**: forecast the smoothed SST process $\boldsymbol{Y}_{t+\tau}^P \equiv \boldsymbol{\Phi}_{\alpha}\boldsymbol{\alpha}_{t+\tau}$ at a $\tau = 6$ month lead.
+
+ - Parameter estimation: January 1979 to December 2025 ($T = 564$ months)
+ - Validation: January 2026 to October 2026
+ - $m = n = 9380$ ocean grid cells, so no missing data
+ - $\boldsymbol{\Phi}_{\alpha}$ is the first $p_{\alpha}$ EOFs, computed from the training period only
+
+
+## Worked Example
+### Data model
+
+$$
+\begin{align*}
+    \boldsymbol{Z}_t = \boldsymbol{H}_t\boldsymbol{Y}_t^P + \boldsymbol{\epsilon}_t, \qquad \boldsymbol{\epsilon}_t \sim iid \, Gau(\boldsymbol{0}, \sigma^2_{\epsilon}\boldsymbol{I}), \qquad t = 1, \ldots, T
+\end{align*}
+$$
+
+ - $\boldsymbol{Y}_t^P = \boldsymbol{\Phi}_{\alpha}\boldsymbol{\alpha}_t$ is the smoothed latent process
+ - $\boldsymbol{H}_t = \boldsymbol{I}$ because every location is observed
+ - $\boldsymbol{\epsilon}_t$ absorbs both measurement error and truncation error
+
+
+## Worked Example
+### Process model
+
+$$
+\begin{align*}
+    \boldsymbol{\alpha}_{t+\tau} = \boldsymbol{M}_{\alpha}\boldsymbol{\alpha}_t + \boldsymbol{\gamma}_{t+\tau}, \qquad \boldsymbol{\gamma}_{t+\tau} \sim iid \, Gau(\boldsymbol{0}, \boldsymbol{Q}_{\gamma}), \qquad t = 1, \ldots, T - \tau
+\end{align*}
+$$
+
+ - $\boldsymbol{\alpha}_{t+\tau}$ is conditioned on $\boldsymbol{\alpha}_t$, so the model directly produces the $\tau$-lead forecast
+ - Here $\boldsymbol{M}_{\alpha}$ is a lag-$\tau$ propagator
+ - Initial states: $\boldsymbol{\alpha}_t = \boldsymbol{\Phi}_{\alpha}'\boldsymbol{Z}_t$, $t = 1, \ldots, \tau$
+
+
+## Worked Example
+### Parameter model
+
+$$
+\begin{align*}
+    \text{vec}(\boldsymbol{M}_{\alpha}) & \sim Gau(\boldsymbol{0}, \sigma^2_M\boldsymbol{I}), \quad \sigma^2_M = 100 \\
+    \boldsymbol{Q}_{\gamma}^{-1} & \sim W((\nu_{\gamma}\boldsymbol{S}_{\gamma})^{-1}, \nu_{\gamma}), \quad \boldsymbol{S}_{\gamma} = 100\boldsymbol{I}, \; \nu_{\gamma} = p_{\alpha} + 1 \\
+    \sigma^2_{\epsilon} & \sim IG(a_{\epsilon}, b_{\epsilon}), \quad a_{\epsilon} = 2.0001, \; b_{\epsilon} = 0.10001
+\end{align*}
+$$
+
+ - The inverse-gamma has shape $a_{\epsilon}$ and scale $b_{\epsilon}$, so its mean is $b_{\epsilon}/(a_{\epsilon} - 1) = 0.1$
+ - Its variance is $\text{mean}^2/(a_{\epsilon} - 2) = 100$
+ - Deliberately diffuse (objective) priors
+ - With $T = 564$ and $p_{\alpha} = 10$, the data should dominate
+
+## Worked Example
+### What you need to run it
+
+```bash
+conda env create --prefix ./env --file environment.yml
+conda activate ./env
+python -m ipykernel install --user --name TIES_environment --display-name "TIES_environment"
+```
+
+ - Run all commands from the repository root
+ - Each new terminal: `conda activate ./env` (Windows: `conda activate .\env`)
+ - Notebook: `python/SST_prediction_reduced_dimension_linear_DSTM.ipynb`
+
+
+## Worked Example
+### Do you need Stan?
+
+`RUN_STAN = False` (default): loads the saved posterior from `results/`. **No Stan install needed.**
+
+`RUN_STAN = True`: compiles and runs the model, then saves the output. Requires `cmdstanpy` and CmdStan.
+
+ - Everything after the load cell is identical in both modes
+ - The saved fit is for $p_{\alpha} = 10$ and $\tau = 6$ only
+
+
+## Worked Example
+### Things to try
+
+::: {.bordered-table}
+
+| Setting | Needs Stan? |
+|:---------------------------------|:---:|
+| `TARGET_MONTH` (any month 2026-01 to 2026-10) | No |
+| `TAU`, `P_ALPHA` | Yes |
+| Prior hyperparameters (`M_PRIOR_VAR`, `S_ETA_SCALE`, `D_ETA_OFFSET`, `NU_MEAN`, `NU_VAR`) | Yes |
+
+:::
+
+<br>
+
+### Look to look for
+
+ - How does forecast skill change with $\tau$?
+ - Is $p_{\alpha} = 10$ enough?
+ - How sensitive are the results to the priors?
+
+
+## Worked Example
+### Spatial forecast
+
+```{python}
+#| label: forecast-maps
+#| fig-align: center
+#| out-width: 95%
+#| fig-dpi: 200
+fig = plot_forecast_maps("2026-10")
+plt.show()
+```
+
+
+## Worked Example
+### Niño 3.4 forecast, 2026
+
+```{python}
+#| label: nino-forecast
+#| fig-align: center
+#| out-width: 90%
+#| fig-dpi: 200
+fig = plot_nino_forecast()
+plt.show()
+```
+
+
+## Worked Example
+### Looking ahead to 2027
+
+```{python}
+#| label: nino-forecast-ext
+#| fig-align: center
+#| out-width: 90%
+#| fig-dpi: 200
+fig = plot_nino_forecast(extended=True)
+plt.show()
+```

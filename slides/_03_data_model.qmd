@@ -6,19 +6,17 @@
 
 $$
 \begin{align*}
-    & \color{blue}{\text{Data model}}:        \quad && \color{blue}{[Z \mid Y, \theta]} \\
-    & \color{red}{\text{Process model}}:     \quad && \color{red}{[Y \mid \theta]} \\
-    & \color{green}{\text{Parameter model}}:   \quad && \color{green}{[\theta]}.
+    & \color{blue}{\text{Data model}}:        \quad && \color{blue}{[Z \mid Y, \boldsymbol{\theta}]} \\
+    & \color{red}{\text{Process model}}:     \quad && \color{red}{[Y \mid \boldsymbol{\theta}]} \\
+    & \color{green}{\text{Parameter model}}:   \quad && \color{green}{[\boldsymbol{\theta}]}.
 \end{align*}
 $$
 
 
-
 ## Data Model: Notation
 
-Let $\{Z_t(\boldsymbol{s}): \boldsymbol{s} \in D_s; \, t = 0, 1, \ldots \}$ denote the data over some spatial domain $D_s \in \mathbb{R}^{d}$.
+Let $\{Z_t(\boldsymbol{s}): \boldsymbol{s} \in D_s; \, t = 1, 2, \ldots \}$ denote the data over some spatial domain $D_s \subset \mathbb{R}^{d}$.
 
-<!-- ::: {style="font-size: 0.75em;"} -->
  - $d = 1$ single longitude or latitude
  - $d = 2$: longitude and latitude
  - $d = 3$: longitude, latitude, and vertical
@@ -29,53 +27,48 @@ Spatial locations can be continuous or discrete. Here, $t$ are discrete interval
 $Z_t(\boldsymbol{s})$ can be multivariate: $\boldsymbol{Z}_t(\boldsymbol{s}) \in \mathbb{R}^k$ where $\boldsymbol{Z}_t(\boldsymbol{s}) \equiv (Z_{1t}(\boldsymbol{s}), \ldots, Z_{kt}(\boldsymbol{s}))'$
 :::
 
-<!-- ::: -->
 
 
-<!-- Let $\boldsymbol{Z}_t \equiv (Z_t(\boldsymbol{s}_1), \ldots, Z_t(\boldsymbol{s}_m))'$ be observations of some process over $m$ locations and $t = 1, \ldots T$ time points.
 
- - $m$ can denote point measurements, grid cells, individuals, etc.
- - $t$ are discrete intervals of continuous time (we are not going to discuss the continuous time formulation)
- - $Z_t(\boldsymbol{s}_m)$ can be multivariate: $\boldsymbol{Z}_t(\boldsymbol{s}_m) \equiv (Z_{1t}(\boldsymbol{s}_m), \ldots, Z_{kt}(\boldsymbol{s}_m))'$ -->
 
 
 ## Data Model
 
 $$
 \begin{align*}
-    Z_t(\boldsymbol{s}) = H_t(Y_t(\boldsymbol{s}), \boldsymbol{\theta}_{d,t}, \epsilon_t(\boldsymbol{s})) \qquad \boldsymbol{s} \in D_s; \, t = 1, \ldots, T
+    Z_t(\boldsymbol{s}) = H_t(\boldsymbol{Y}_t, \boldsymbol{\theta}_{d,t}, \epsilon_t(\boldsymbol{s})) \qquad \boldsymbol{s} \in D_s; \, t = 1, \ldots, T
 \end{align*}
 $$
 
-<!-- ::: {style="font-size: 0.75em;"} -->
+
  - $Z_t(\boldsymbol{s})$ is data at time $t$ and location $\boldsymbol{s}$
  - $H_t$ is a (non)linear map that connects the data to the latent process
- - $Y_t(\boldsymbol{s})$ is the latent spatio-temporal process of interest
+ - $\boldsymbol{Y}_t$ is the latent spatio-temporal process of interest at all process locations
  - $\boldsymbol{\theta}_{d,t}$ are data-model parameters which may be spatially and/or temporally varying
  - $\epsilon_t(\boldsymbol{s})$ data-model error (typically measurement, sometimes small-scale spatio-temporal variability)
-<!-- ::: -->
 
-Let $Z_t(\boldsymbol{s})$ be defined over $m_t$ locations and $Y_t(\boldsymbol{s})$ over $n$ locations.
-
-
+Let $\boldsymbol{Z}_t = (Z_t(\boldsymbol{s}_1), \ldots, Z_t(\boldsymbol{s}_{m_t}))'$ be the data at $m_t$ locations and $\boldsymbol{Y}_t = (Y_t(\boldsymbol{s}_1), \ldots, Y_t(\boldsymbol{s}_n))'$ the process at $n$ locations.
 
 
 ## Data Model
 
-**DSTM Assumption 1**: $Z_t(\boldsymbol{s})$ are assumed independent when conditioned on $Y_t(\boldsymbol{s})$ and $\boldsymbol{\theta}_{d,t}$.
+
+**DSTM Assumption 1**: $\boldsymbol{Z}_t$ are assumed independent *in time* when conditioned on $\boldsymbol{Y}_t$ and $\boldsymbol{\theta}_{d,t}$.
 
 This allows the joint distribution to be of the form
 $$
 \begin{align*}
-    [ \{Z_t(\boldsymbol{s})\}_{t=1}^T | \{Y_t(\boldsymbol{s})\}_{t=1}^T, \{\boldsymbol{\theta}_{d,t}\}_{t=1}^T]
-     = \prod_{t=1}^T [Z_t(\boldsymbol{s}) | Y_t(\boldsymbol{s}), \boldsymbol{\theta}_{d,t}]
+    [ \{\boldsymbol{Z}_t\}_{t=1}^T | \{\boldsymbol{Y}_t\}_{t=1}^T, \{\boldsymbol{\theta}_{d,t}\}_{t=1}^T]
+     = \prod_{t=1}^T [\boldsymbol{Z}_t | \boldsymbol{Y}_t, \boldsymbol{\theta}_{d,t}]
 \end{align*}
 $$
 
 
 - We have not made any distributional assumptions yet
-- Commonly to assume $[Z_t(\boldsymbol{s}) | Y_t(\boldsymbol{s}), \boldsymbol{\theta}_{d,t}]$ is Gaussian
+- It is common to assume $[\boldsymbol{Z}_t | \boldsymbol{Y}_t, \boldsymbol{\theta}_{d,t}]$ is Gaussian
 - Exponential family or more can be used so long as observations are conditionally independent given the true process
+
+
 
 
 
@@ -90,7 +83,19 @@ The mapping function $H_t(\cdot)$ can be used to:
 
 We will give examples of each of these, but note that $H$ can change the error process. We do not go into detail for this here.
 
-In general, when we each observation is associated with a unique state-process element (i.e., $m_t = n$), $H(\cdot) \equiv \boldsymbol{H}_t$ is a matrix of zeros with the exception of a single one in each row, and is termed the *incidence matrix*.
+
+## Data Model
+### Mapping matrix $H$
+
+When each observation is associated with a single state-process element, $H(\cdot) \equiv \boldsymbol{H}_t$ is a matrix of zeros with the exception of a single one in each row, and is termed the *incidence matrix*.
+
+In the linear case, the data model is
+$$
+\begin{align*}
+    \boldsymbol{Z}_t = \boldsymbol{H}_t \boldsymbol{Y}_t + \boldsymbol{\epsilon}_t,
+\end{align*}
+$$
+where $\boldsymbol{Z}_t \in \mathbb{R}^{m_t}$, $\boldsymbol{Y}_t \in \mathbb{R}^{n}$, and $\boldsymbol{H}_t \in \mathbb{R}^{m_t \times n}$.
 
 
 ## Data Model
@@ -100,7 +105,7 @@ The incidence matrix can be used to map repeat observations to a single state-pr
 <!-- Let $Z_t(\boldsymbol{s})$ be defined over $m_t$ locations and $Y_t(\boldsymbol{s})$ over $n$ locations. -->
 Assume $m_t > n$, where $\boldsymbol{H}_t \in \mathbb{R}^{m_t \times n}$.
 
-As an example, assume $\boldsymbol{Z}_t = (Z_t(\boldsymbol{s}_1), Z_t(\boldsymbol{s}_1), Z_t(\boldsymbol{s}_2)'$ and our process is defined at $\boldsymbol{Y}_t = (Y_t(\boldsymbol{s}_1), Y_t(\boldsymbol{s}_2))'$.
+As an example, assume $\boldsymbol{Z}_t = (Z_t(\boldsymbol{s}_1), Z_t(\boldsymbol{s}_1), Z_t(\boldsymbol{s}_2))'$ and our process is defined at $\boldsymbol{Y}_t = (Y_t(\boldsymbol{s}_1), Y_t(\boldsymbol{s}_2))'$.
 Then the incidence matrix is
 $$
 \begin{align*}
@@ -109,8 +114,8 @@ $$
     1 & 0 \\
     1 & 0 \\
     0 & 1
-    \end{bmatrix}
-\end{align*}.
+    \end{bmatrix}.
+\end{align*}
 $$
 
 
@@ -128,8 +133,8 @@ $$
     \begin{bmatrix}
     1 & 0 & 0 \\
     0 & 0 & 1
-    \end{bmatrix}
-\end{align*}.
+    \end{bmatrix}.
+\end{align*}
 $$
 
 
@@ -138,8 +143,8 @@ $$
 ## Data Model
 ### Mapping matrix $H$: Change-of-support
 
-More generally, assume $\boldsymbol{Z}_t = (Z_t(\boldsymbol{s}_1), Z_t(\boldsymbol{s}_2), Z_t(\boldsymbol{s}_3)'$ and our process is defined at $\boldsymbol{Y}_t = (Y_t(\boldsymbol{s}_1), Y_t(\boldsymbol{s}_2))'$.
-Then the incidence matrix is
+More generally, assume $\boldsymbol{Z}_t = (Z_t(\boldsymbol{s}_1), Z_t(\boldsymbol{s}_2), Z_t(\boldsymbol{s}_3))'$ and our process is defined at $\boldsymbol{Y}_t = (Y_t(\boldsymbol{s}_1), Y_t(\boldsymbol{s}_2))'$.
+Then the mapping matrix is
 $$
 \begin{align*}
     \boldsymbol{H}_t = 
@@ -147,38 +152,54 @@ $$
     h_{11} & h_{12} \\
     h_{21} & h_{22} \\
     h_{31} & h_{32}
-    \end{bmatrix}
-\end{align*},
+    \end{bmatrix},
+\end{align*}
 $$
-where $h_{ij} > 0$ is the weight associated with observation $i$ at process location $j$, and $\sum_j h_{ij} = 1$.
+where $h_{ij} \geq 0$ is the weight associated with observation $i$ at process location $j$, and $\sum_j h_{ij} = 1$.
 This enables a linear change-of-support.
 
 **Caution**: There are implications for the measurement covariance!
 
 
+## Data Model
+### Distribution Assumptions and Error
+
+The choice of $[\boldsymbol{Z}_t \mid \boldsymbol{Y}_t, \boldsymbol{\theta}_{d,t}]$ should match the type of data:
+
+ - **Continuous measurements**: Gaussian, perhaps with nonconstant variance. *Example*: SST anomalies on a common ocean grid.
+ - **Counts**: Poisson or negative binomial, with an exposure or offset. *Example*: Breeding Bird Survey.
+ - **Binary outcomes**: Bernoulli with a link function. *Example*: Species presence/absence data.
+
 
 ## Data Model
 ### Distribution Assumptions and Error
 
-There are two sources of error we need to think about:
+There are three sources of uncertainty we need to think about:
 
  1. Measurement uncertainty - data is never measured perfectly
  2. Process uncertainty - incomplete knowledge of our specified model
+ 3. Parameter uncertainty - parameters are unknown and must be estimated
+
+
+
+
+### Gaussian measurement error
+
+A common choice is
+$$
+\begin{align*}
+    \boldsymbol{Z}_t = \boldsymbol{H}_t \boldsymbol{Y}_t + \boldsymbol{\epsilon}_t, \qquad \boldsymbol{\epsilon}_t \sim iid \, Gau(\boldsymbol{0}, \boldsymbol{Q}_{\epsilon}),
+\end{align*}
+$$
+where $\boldsymbol{Q}_{\epsilon} \in \mathbb{R}^{m_t \times m_t}$ is the measurement-error covariance matrix.
+
+ - Independent errors with constant variance: $\boldsymbol{Q}_{\epsilon} = \sigma^2_{\epsilon}\boldsymbol{I}$
+ - With change-of-support, the errors are generally not independent, so $\boldsymbol{Q}_{\epsilon}$ needs more care
 
 
 
 
 
 
-## Data Model
-### Some examples
 
- - **Continuous measurements**: Gaussian, perhaps with nonconstant variance.
- - **Counts**: Poisson or negative binomial, with an exposure or offset.
- - **Binary outcomes**: Bernoulli with a link function.
 
-**Applications**: 
-
- - Gaussian observations of SST anomalies on a common ocean grid.
- - Breeding Bird Survey for count data
- - 
