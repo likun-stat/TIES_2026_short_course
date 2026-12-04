@@ -105,7 +105,7 @@ def _to_grid(vecs):
 
 
 # ---------------------------------------------------------------- rolling skill
-def plot_eesn_rolling_skill(figsize=(10, 2.9)):
+def plot_eesn_rolling_skill(figsize=(10, 2.5)):
     """TIES EESN's rolling 79-origin Nino3.4 skill check (2019-2025) --
     the genuine, statistically powered validation against SSTA-analysis's
     own 94-origin benchmark."""
@@ -178,13 +178,13 @@ def _plot_two_panels(fields, limit, figsize):
     return fig
 
 
-def plot_eesn_forecast_mean(limit=4.0, figsize=(11, 4.4)):
+def plot_eesn_forecast_mean(limit=4.0, figsize=(11, 3.9)):
     """Observed vs. forecast mean, October 2026 (operational, trained through Apr 2026)."""
     f = _forecast_field_panels()
     return _plot_two_panels({k: f[k] for k in ["Observed", "Forecast mean"]}, limit, figsize)
 
 
-def plot_eesn_forecast_interval(limit=4.0, figsize=(11, 4.4)):
+def plot_eesn_forecast_interval(limit=4.0, figsize=(11, 3.9)):
     """Lower/upper 95% forecast limits, October 2026."""
     f = _forecast_field_panels()
     return _plot_two_panels({k: f[k] for k in ["Lower 95% limit", "Upper 95% limit"]}, limit, figsize)
@@ -206,7 +206,7 @@ def _plot_three_panels(fields, limit, figsize):
     return fig
 
 
-def plot_dstm_vs_eesn_forecast_mean(limit=4.0, figsize=(14, 4.4)):
+def plot_dstm_vs_eesn_forecast_mean(limit=4.0, figsize=(14, 3.9)):
     """Observed vs. each process model's forecast mean, October 2026 -- same
     operational design (origin=Apr 2026, h=6), same course, two different
     process models."""

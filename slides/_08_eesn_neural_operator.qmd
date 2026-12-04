@@ -4,67 +4,45 @@
 <style>
 #eesn-schematic { max-height: 260px !important; width: auto !important; height: auto !important; }
 #eesn-nino34-op { max-height: 420px !important; width: auto !important; height: auto !important; }
+#eesn-vs-ssta { max-height: 320px !important; width: auto !important; height: auto !important; }
 </style>
 ```
 
-## From a fixed matrix to a flexible map
+## Echo State Networks
+### From a fixed matrix to a flexible map
 
-We just saw the DSTM's process model:
+The DSTM's process model:
 
 $$
 \boldsymbol\alpha_{t+\tau} = \mathbf M \boldsymbol\alpha_t + \boldsymbol\eta_t.
 $$
 
-$\mathbf M$ is a single $p\times p$ matrix: the *same linear update*, every
-time, everywhere.
+ - $\mathbf M$ is a single $p\times p$ matrix: the same linear update, every time, everywhere
+ - **What if the evolution is nonlinear?**
 
-<br>
+## Echo State Networks
+### From a fixed matrix to a flexible map
 
-::: {.fragment}
-**What if the true evolution isn't linear?**
-:::
-
-## From a fixed matrix to a flexible map
-
-The general recipe is to replace the fixed operator with a flexible,
-trainable one:
+General recipe: replace the fixed operator with a flexible, trainable one.
 
 $$
 Y_t(\mathbf s) = \text{NN}\{Y_{1:(t-1)}(D); \boldsymbol\theta(\mathbf s)\} + \epsilon_t(\mathbf s),
 $$
 
-where $Y_{1:(t-1)}(D)$ is the process's own recent history.
+ - $Y_{1:(t-1)}(D)$: the process's own recent history
+ - GRUs, Fourier neural operators, and convolutional integro-difference operators are all different choices of "NN" here
+ - Here: an **Echo State Network (ESN)**
 
-<br>
+## Echo State Networks
+### What's an ESN?
 
-GRUs, Fourier neural operators, and convolutional integro-difference
-operators are all different choices of "NN" here.
+ - **Reservoir**: a large, random, nonlinear transformation of the input history -- not trained
+ - **Readout**: a linear map fit by ridge regression -- the only trained component
+ - Fitting = one closed-form regression. No gradient descent, no training loop
+ - Uncertainty: draw many independent random reservoirs; the spread across them **is** the forecast uncertainty -- the same ensemble idea used elsewhere this course
 
-<br>
-
-::: {.fragment}
-Today we'll build one more: an **Echo State Network (ESN)**.
-:::
-
-## What's an Echo State Network?
-
-- A **reservoir**: a big, *random*, nonlinear scrambling of the input
-  history -- not trained at all.
-- Only a simple **linear readout** sits on top of it, fit by ridge
-  regression.
-- That's the whole trick: fitting an ESN is a single closed-form regression.
-  No gradient descent, no iteration, no training loop.
-
-<br>
-
-::: {.fragment}
-Because the reservoir is random, we can draw *many independent* reservoirs.
-Each gives a slightly different forecast -- that spread across reservoirs
-**is** our forecast uncertainty, the same ensemble idea used elsewhere this
-week.
-:::
-
-## Going "deep": stacking reservoirs
+## Echo State Networks
+### Going "deep": stacking reservoirs
 
 ```{python}
 #| label: eesn-schematic
@@ -76,55 +54,34 @@ fig = plot_eesn_schematic()
 plt.show()
 ```
 
-Each reservoir compresses its state down to a handful of numbers before
-handing off to the next one. Every layer's summary *also* feeds the final
-prediction directly. The only thing ever trained is the ridge readout.
+ - Each reservoir compresses its state to a handful of numbers before the next layer
+ - Every layer's summary also feeds the final readout directly (feature links)
+ - Only the ridge readout is trained
 
-## Building it for this course's SST task
+## Echo State Networks
+### Architecture for this task
 
-- **$K=10$ EOFs**, recomputed on data **through April 2026** (the full
-  operational training record, matching the collaborator's own DSTM
-  convention). The same permutation test from earlier in the course picks
-  $K=35$ -- that test answers "how many EOFs carry real signal," not "how
-  many an h=6 ESN forecast actually benefits from conditioning on."
-  A truncation scan on the rolling evaluation below answered the second
-  question directly: $K=10$ gives *better* skill than $K=35$ (lower MSE
-  and CRPS, higher skill-over-persistence) -- fewer, noisier inputs for
-  this architecture to chase.
-- **A 6-month-ahead, direct forecast** -- the *same lead time* as the
-  DSTM worked example, so the two process models are directly comparable.
-- Trained on every available month up to the forecast origin; the
-  forecast target always lies strictly beyond the training record, never
-  inside it.
+ - $K=10$ EOFs, recomputed on data through April 2026 (matches the collaborator's own DSTM training convention)
+   - The permutation test from earlier in the course picks $K=35$ -- that answers "how many EOFs carry real signal," not "how many an $h=6$ ESN forecast benefits from conditioning on"
+   - A truncation scan on the rolling evaluation below answers the second question directly: $K=10$ gives *better* skill (lower MSE/CRPS, higher skill-over-persistence)
+ - $h=6$, direct forecast -- same lead time as the DSTM worked example, so the two process models are directly comparable
+ - Trained on every available month up to the forecast origin; the forecast target always lies strictly beyond the training record
 
-## Tuning it properly
+## Echo State Networks
+### Tuning
 
-A real grid search, not a guess: depth, reservoir width, how strongly the
-reservoir echoes its own past (spectral radius), and regularization
-strength, all swept together -- specifically at the 6-month lead this
-course actually uses.
+ - Grid search over depth, reservoir width, spectral radius, and ridge strength -- swept jointly, at the $h=6$ lead this course uses
+ - $108$ architectures $\times$ $5$ ridge values $\times$ $20$ random reservoirs, selected by held-out CRPS
+ - Winner: the deepest setting tried (7 layers), moderate width, almost no regularization -- the random-reservoir ensemble already regularizes on its own
 
-<br>
+## Validation
+### A real, independent check
 
-**108** architecture settings $\times$ **5** regularization strengths
-$\times$ **20** random reservoirs each -- picked purely by held-out
-forecast skill (CRPS), not eyeballed defaults.
+ - Second, independent study: same model family (D-EESN), different dataset (SSTA-analysis, ERSSTv6)
+ - Scored identically: a rolling test block never trained on
 
-<br>
-
-::: {.fragment}
-Winner: the *deepest* setting tried (7 layers), a modestly wide reservoir,
-and almost no regularization at all -- the random-reservoir ensemble was
-already doing the regularizing on its own.
-:::
-
-## Does it work? A real, independent check
-
-A second, independent study built the *same kind* of model on a
-*different* dataset -- scored the same way: a rolling test block never
-trained on.
-
-## Does it work?
+## Validation
+### Rolling Niño 3.4 skill
 
 ```{python}
 #| label: eesn-rolling-skill
@@ -136,27 +93,30 @@ fig = plot_eesn_rolling_skill()
 plt.show()
 ```
 
-## Does it work? A real, independent check
+## Validation
+### TIES EESN vs. SSTA-analysis D-EESN
 
 ```{python}
 #| label: eesn-vs-ssta
 #| fig-align: center
 #| out-width: 65%
+#| classes: nostretch
 from EESN_slide_code import plot_eesn_vs_ssta_skill
 fig = plot_eesn_vs_ssta_skill()
 plt.show()
 ```
 
-Two independent fits, two different datasets, landing in the same
-ballpark on every metric -- both clearly beat naive persistence, and
-the tuned-$K$ TIES fit edges out SSTA-analysis's own D-EESN on every one
-of them (skill-over-persistence $2.6\times$ vs.\ $1.6\times$).
+ - Two independent fits, two different datasets, comparable results on every metric
+ - The tuned-$K$ TIES fit edges out SSTA-analysis's own D-EESN on every metric (skill-over-persistence $2.6\times$ vs.\ $1.6\times$)
 
-## The forecast map, October 2026
+## October 2026 Forecast
+### Setup
 
-Trained through April 2026, forecast 6 months ahead.
+ - Trained through April 2026, forecast 6 months ahead
+ - Same operational design as the DSTM worked example: origin = April 2026, $h=6$
 
-## The forecast map, October 2026
+## October 2026 Forecast
+### Forecast mean
 
 ```{python}
 #| label: eesn-field-mean
@@ -167,7 +127,8 @@ fig = plot_eesn_forecast_mean()
 plt.show()
 ```
 
-## The forecast map, October 2026
+## October 2026 Forecast
+### Forecast interval
 
 ```{python}
 #| label: eesn-field-interval
@@ -178,13 +139,14 @@ fig = plot_eesn_forecast_interval()
 plt.show()
 ```
 
-## DSTM vs. EESN, side by side
+## October 2026 Forecast
+### DSTM vs. EESN, side by side
 
-Same course, same operational design (origin = April 2026, $h=6$) --
-Josh's linear DSTM ($p=10$) and this EESN ($K=10$), forecasting the
-exact same month.
+ - Same course, same operational design (origin = April 2026, $h=6$)
+ - Josh's linear DSTM ($p=10$) vs.\ this EESN ($K=10$) -- forecasting the exact same month
 
-## DSTM vs. EESN, side by side
+## October 2026 Forecast
+### DSTM vs. EESN, side by side
 
 ```{python}
 #| label: dstm-vs-eesn-mean
@@ -195,7 +157,8 @@ fig = plot_dstm_vs_eesn_forecast_mean()
 plt.show()
 ```
 
-## Niño 3.4: the honest picture
+## October 2026 Forecast
+### Niño 3.4
 
 ```{python}
 #| label: eesn-nino34-op
@@ -206,29 +169,23 @@ fig = plot_eesn_nino34_operational()
 plt.show()
 ```
 
-## Niño 3.4: the honest picture
+## October 2026 Forecast
+### Niño 3.4 -- the honest picture
 
-2026 became a strong El Niño. Every point forecast here undershoots the
-real outcome -- but notice the difference between the two process
-models built *for this course*: the DSTM's wider, fully-propagated
-posterior interval still reaches it; the EESN's tighter ensemble spread
-does not.
+ - 2026 became a strong El Niño; every point forecast here undershoots the real outcome
+ - DSTM's wider, fully-propagated posterior interval still reaches it
+ - EESN's tighter ensemble spread does not
 
-## Niño 3.4: the honest picture
+## October 2026 Forecast
+### Niño 3.4 -- why the gap?
 
-**Why the gap between them?** Both are trained identically (through
-April 2026, no later information, same $h=6$ lead). The DSTM's
-uncertainty comes from a *fitted* $\boldsymbol\Sigma_\eta$, estimated
-with genuine parameter uncertainty baked in through full Bayesian
-inference; the EESN's comes from how much 500 random reservoirs happen
-to disagree with each other, which is a narrower, more mechanical
-notion of spread. Both models' *best guess* badly undershoots an event
-this extreme -- six months of lead time with no 2026 conditioning
-can't see a once-in-a-generation acceleration coming, for either
-architecture -- but only one of them was honest enough about its own
-uncertainty to leave the door open.
+ - Both trained identically: through April 2026, no later information, same $h=6$ lead
+ - DSTM: uncertainty from a *fitted* $\boldsymbol\Sigma_\eta$, with genuine parameter uncertainty from full Bayesian inference
+ - EESN: uncertainty from how much 500 random reservoirs disagree with each other -- a narrower, more mechanical notion of spread
+ - Neither model's best guess sees a once-in-a-generation acceleration coming at $h=6$ with no 2026 conditioning -- but only one interval was wide enough to leave the door open
 
-## Takeaway: one template, two process models
+## Takeaway
+### One template, two process models
 
 |               | DSTM                      | EESN                           |
 |---------------|----------------------------|--------------------------------|
@@ -237,14 +194,10 @@ uncertainty to leave the door open.
 | Flexibility   | Low, fully interpretable    | High, needs real tuning discipline |
 | Uncertainty   | From fitted $\boldsymbol\Sigma_\eta$ | From ensemble spread |
 
-## Takeaway: one template, two process models
+## Takeaway
+### Lesson
 
-**Both** slot into the exact same data model / process model / parameter
-model recipe from Day 1 -- only the process model box changes. And
-checking a result against an independently-built model, on independent
-data, is one of the best tools you have for trusting -- or catching
-problems with -- either one. Here it surfaced something concrete: on
-the same October-2026 forecast, the DSTM's fully Bayesian uncertainty
-reached the true outcome and the EESN's ensemble spread did not --
-flexibility and nonlinearity aren't free, and a method's *honesty about
-what it doesn't know* can matter as much as its point forecast.
+ - Both slot into the same data model / process model / parameter model recipe from Day 1 -- only the process model box changes
+ - Checking a result against an independently-built model, on independent data, is one of the best tools for trusting -- or catching problems with -- either one
+ - Here it surfaced something concrete: on the same October-2026 forecast, the DSTM's fully Bayesian uncertainty reached the true outcome and the EESN's ensemble spread did not
+ - Flexibility and nonlinearity aren't free, and a method's honesty about what it doesn't know can matter as much as its point forecast
