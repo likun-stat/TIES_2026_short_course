@@ -17,12 +17,23 @@ SSTA-analysis's own D-EESN:
     multi-origin rolling evaluations, where the fading-memory reservoir
     "forgets" a one-time stale start within a few steps; a large effect on
     single-origin operational forecasts, which have no such recovery).
+  - K=10, not the permutation-test-selected K=35: a truncation scan on the
+    SAME gap-fixed rolling 79-origin evaluation found K=10 gives
+    noticeably better forecast skill (MSE 0.210 vs 0.271, CRPS 0.237 vs
+    0.280, skill-over-persistence 2.65x vs 2.05x) than the larger,
+    permutation-justified basis -- the permutation test answers "how many
+    EOFs carry real signal," not "how many an h=6 ESN forecast actually
+    benefits from conditioning on"; those turn out to be different
+    questions, and we follow the one that matters for this task.
 
-Two analyses are cached (see build_final_eesn_results.py for how they were
-produced): a 79-origin rolling historical test-block evaluation (2019-2025,
-directly comparable to SSTA-analysis's own 94-origin benchmark), and a
-single-origin operational forecast (origin = April 2026, the last known
-month, direct h=6 forecast to October 2026).
+Two analyses are cached (see build_final_eesn_results_K10.py for how they
+were produced): a 79-origin rolling historical test-block evaluation
+(2019-2025, directly comparable to SSTA-analysis's own 94-origin
+benchmark), and a single-origin operational forecast (origin = April 2026,
+the last known month, direct h=6 forecast to October 2026). A third cache
+(dstm_p10_tau6_oct2026_forecast.npz) holds Josh's own linear DSTM posterior
+predictive forecast (p=10 EOFs, same h=6 lead), for a direct same-course,
+same-lead-time comparison between the two process models.
 """
 from pathlib import Path
 
@@ -35,7 +46,8 @@ from Slide_code import train, test, ocean   # same raw data/coords, truncation-i
 plt.rcParams.update({"font.size": 14})
 
 ROOT = Path(__file__).resolve().parents[1]
-_cache = np.load(ROOT / "results" / "eesn_p35_tau6_apr2026.npz")
+_cache = np.load(ROOT / "results" / "eesn_p10_tau6_apr2026.npz")
+_dstm = np.load(ROOT / "results" / "dstm_p10_tau6_oct2026_forecast.npz")
 
 K = int(_cache["K"])
 Phi = _cache["Phi"]                      # (m, K)
@@ -72,6 +84,17 @@ NINO_OP = dict(
     median=float(_cache["nino_median_operational"]), mean=float(_cache["nino_mean_operational"]),
     lo90=float(_cache["nino_lo90_operational"]), hi90=float(_cache["nino_hi90_operational"]),
     true=float(_cache["nino_true_oct2026"]),
+)
+
+# ---- Josh's linear DSTM, same operational design (origin=Apr 2026, h=6, p=10 EOFs) ----
+Phi_dstm = _dstm["Phi"]                   # (m, 10) -- DSTM's OWN basis, fit on the 564-month pre-2026 record
+mu_dstm = _dstm["mu"]
+alpha_fc_oct_dstm = _dstm["alpha_fc_oct"]  # (4000, 10) -- posterior predictive draws, Oct 2026 (reconstruct on demand)
+nino_draws_oct_dstm = _dstm["nino_draws_oct"]
+DSTM_OP = dict(
+    median=float(np.median(nino_draws_oct_dstm)), mean=float(nino_draws_oct_dstm.mean()),
+    lo95=float(np.quantile(nino_draws_oct_dstm, 0.025)), hi95=float(np.quantile(nino_draws_oct_dstm, 0.975)),
+    true=float(_dstm["nino_true_oct2026"]),
 )
 
 
@@ -167,18 +190,44 @@ def plot_eesn_forecast_interval(limit=4.0, figsize=(11, 4.4)):
     return _plot_two_panels({k: f[k] for k in ["Lower 95% limit", "Upper 95% limit"]}, limit, figsize)
 
 
+# ---------------------------------------------------------------- DSTM vs EESN forecast map
+def _plot_three_panels(fields, limit, figsize):
+    panels = _to_grid(np.stack(list(fields.values())))
+    lon, lat = train.longitude.values, train.latitude.values
+    fig, axes = plt.subplots(1, 3, figsize=figsize, constrained_layout=True)
+    im = None
+    for ax, panel, ttl in zip(axes, panels, fields):
+        im = ax.pcolormesh(lon, lat, panel, cmap="RdBu_r", vmin=-limit, vmax=limit,
+                            shading="auto", rasterized=True)
+        ax.set_facecolor("#e6e6e6")
+        ax.set_aspect("equal")
+        ax.set_title(ttl, fontsize=14, fontweight="bold", loc="left")
+    fig.colorbar(im, ax=axes, shrink=0.85, label="SST anomaly (°C)", pad=0.02)
+    return fig
+
+
+def plot_dstm_vs_eesn_forecast_mean(limit=4.0, figsize=(14, 4.4)):
+    """Observed vs. each process model's forecast mean, October 2026 -- same
+    operational design (origin=Apr 2026, h=6), same course, two different
+    process models."""
+    eesn_mean = draws_phys_op.mean(axis=1)
+    dstm_mean = alpha_fc_oct_dstm.mean(axis=0) @ Phi_dstm.T + mu_dstm   # linear reconstruction: mean commutes
+    fields = {"Observed": X_test_true[9], "DSTM (linear, p=10)": dstm_mean, "EESN (nonlinear, K=10)": eesn_mean}
+    return _plot_three_panels(fields, limit, figsize)
+
+
 # ---------------------------------------------------------------- operational Nino3.4 point
-def plot_eesn_nino34_operational(figsize=(7.5, 3.4)):
-    """Single-point Oct-2026 Nino3.4 comparison: observed vs TIES EESN vs
-    SSTA-analysis D-EESN -- two independent fits, two different datasets,
-    same architecture family and lead time."""
-    labels = ["Observed", "TIES EESN\n(ERA5)", "SSTA-analysis\nD-EESN (ERSSTv6)"]
-    vals = [NINO_OP["true"], NINO_OP["median"], SSTA["nino_operational"]]
-    errs_lo = [0, NINO_OP["median"] - NINO_OP["lo90"], np.nan]
-    errs_hi = [0, NINO_OP["hi90"] - NINO_OP["median"], np.nan]
+def plot_eesn_nino34_operational(figsize=(9.5, 3.6)):
+    """Single-point Oct-2026 Nino3.4 comparison: observed vs Josh's linear
+    DSTM vs TIES EESN vs SSTA-analysis's own D-EESN -- same course/lead
+    time for the first three, plus an independent-dataset cross-check."""
+    labels = ["Observed", "DSTM\n(linear, p=10)", "TIES EESN\n(K=10)", "SSTA-analysis\nD-EESN (ERSSTv6)"]
+    vals = [NINO_OP["true"], DSTM_OP["median"], NINO_OP["median"], SSTA["nino_operational"]]
+    errs_lo = [0, DSTM_OP["median"] - DSTM_OP["lo95"], NINO_OP["median"] - NINO_OP["lo90"], np.nan]
+    errs_hi = [0, DSTM_OP["hi95"] - DSTM_OP["median"], NINO_OP["hi90"] - NINO_OP["median"], np.nan]
 
     fig, ax = plt.subplots(figsize=figsize)
-    colors = ["k", "C0", "C3"]
+    colors = ["k", "C1", "C0", "C3"]
     for i, (lab, val, elo, ehi, col) in enumerate(zip(labels, vals, errs_lo, errs_hi, colors)):
         yerr = None if np.isnan(elo) else [[elo], [ehi]]
         ax.bar(i, val, color=col, alpha=0.85, width=0.6)

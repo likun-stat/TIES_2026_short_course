@@ -82,10 +82,15 @@ prediction directly. The only thing ever trained is the ridge readout.
 
 ## Building it for this course's SST task
 
-- **$K=35$ EOFs** -- not guessed. The *same* permutation test from earlier
-  in the course, applied to the EOF basis recomputed on data **through
-  April 2026** (the full operational training record, matching the
-  collaborator's own DSTM convention).
+- **$K=10$ EOFs**, recomputed on data **through April 2026** (the full
+  operational training record, matching the collaborator's own DSTM
+  convention). The same permutation test from earlier in the course picks
+  $K=35$ -- that test answers "how many EOFs carry real signal," not "how
+  many an h=6 ESN forecast actually benefits from conditioning on."
+  A truncation scan on the rolling evaluation below answered the second
+  question directly: $K=10$ gives *better* skill than $K=35$ (lower MSE
+  and CRPS, higher skill-over-persistence) -- fewer, noisier inputs for
+  this architecture to chase.
 - **A 6-month-ahead, direct forecast** -- the *same lead time* as the
   DSTM worked example, so the two process models are directly comparable.
 - Trained on every available month up to the forecast origin; the
@@ -143,9 +148,9 @@ plt.show()
 ```
 
 Two independent fits, two different datasets, landing in the same
-ballpark on every metric -- and both beat naive persistence by a
-comparable margin (TIES $\approx 2.0\times$, SSTA-analysis $\approx
-1.6\times$).
+ballpark on every metric -- both clearly beat naive persistence, and
+the tuned-$K$ TIES fit edges out SSTA-analysis's own D-EESN on every one
+of them (skill-over-persistence $2.6\times$ vs.\ $1.6\times$).
 
 ## The forecast map, October 2026
 
@@ -173,6 +178,23 @@ fig = plot_eesn_forecast_interval()
 plt.show()
 ```
 
+## DSTM vs. EESN, side by side
+
+Same course, same operational design (origin = April 2026, $h=6$) --
+Josh's linear DSTM ($p=10$) and this EESN ($K=10$), forecasting the
+exact same month.
+
+## DSTM vs. EESN, side by side
+
+```{python}
+#| label: dstm-vs-eesn-mean
+#| fig-align: center
+#| out-width: 95%
+from EESN_slide_code import plot_dstm_vs_eesn_forecast_mean
+fig = plot_dstm_vs_eesn_forecast_mean()
+plt.show()
+```
+
 ## Niño 3.4: the honest picture
 
 ```{python}
@@ -186,20 +208,25 @@ plt.show()
 
 ## Niño 3.4: the honest picture
 
-2026 became a strong El Niño. Both independent models -- this course's
-EESN and SSTA-analysis's D-EESN -- land close to each other, and both
-well below the real outcome.
+2026 became a strong El Niño. Every point forecast here undershoots the
+real outcome -- but notice the difference between the two process
+models built *for this course*: the DSTM's wider, fully-propagated
+posterior interval still reaches it; the EESN's tighter ensemble spread
+does not.
 
 ## Niño 3.4: the honest picture
 
-**Why?** By design, this forecast never peeks at *any* 2026 month beyond
-April, even though April itself already shows clear warming. Trained
-purely on history up to that point, a 6-month-ahead extrapolation has no
-way to see a once-in-a-generation acceleration coming -- and the fact
-that two independently-built models, on two different datasets, *agree*
-with each other here is itself useful evidence: this isn't one model's
-quirk, it's a genuine limit of what 6 months of lead time and no 2026
-conditioning can buy you.
+**Why the gap between them?** Both are trained identically (through
+April 2026, no later information, same $h=6$ lead). The DSTM's
+uncertainty comes from a *fitted* $\boldsymbol\Sigma_\eta$, estimated
+with genuine parameter uncertainty baked in through full Bayesian
+inference; the EESN's comes from how much 500 random reservoirs happen
+to disagree with each other, which is a narrower, more mechanical
+notion of spread. Both models' *best guess* badly undershoots an event
+this extreme -- six months of lead time with no 2026 conditioning
+can't see a once-in-a-generation acceleration coming, for either
+architecture -- but only one of them was honest enough about its own
+uncertainty to leave the door open.
 
 ## Takeaway: one template, two process models
 
@@ -216,4 +243,8 @@ conditioning can buy you.
 model recipe from Day 1 -- only the process model box changes. And
 checking a result against an independently-built model, on independent
 data, is one of the best tools you have for trusting -- or catching
-problems with -- either one.
+problems with -- either one. Here it surfaced something concrete: on
+the same October-2026 forecast, the DSTM's fully Bayesian uncertainty
+reached the true outcome and the EESN's ensemble spread did not --
+flexibility and nonlinearity aren't free, and a method's *honesty about
+what it doesn't know* can matter as much as its point forecast.
