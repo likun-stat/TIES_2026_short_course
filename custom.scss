@@ -2,6 +2,19 @@
 $presentation-h3-font-size: 1.15em;
 
 /*-- scss:rules --*/
+// Figures were overflowing the bottom of the slide (clipped, not just
+// resized) because their HTML width/height attributes (the matplotlib
+// PNG's raw pixel dimensions, e.g. 2822x1431) were winning over the
+// per-chunk out-width/out-height options -- those options were silently
+// not taking effect for this revealjs/pandoc version. Force every slide
+// image to fit within the remaining slide height, aspect-ratio intact.
+.reveal .slides section img {
+  max-width: 100%;
+  max-height: 58vh;
+  width: auto;
+  height: auto;
+}
+
 .bordered-table table {
   border-top: 2px solid black;
   border-bottom: 2px solid black;

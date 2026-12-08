@@ -19,14 +19,21 @@ SSTA-analysis's own D-EESN:
     single-origin operational forecasts, which have no such recovery).
   - K=10, not the permutation-test-selected K=35: a truncation scan on the
     SAME gap-fixed rolling 79-origin evaluation found K=10 gives
-    noticeably better forecast skill (MSE 0.210 vs 0.271, CRPS 0.237 vs
-    0.280, skill-over-persistence 2.65x vs 2.05x) than the larger,
-    permutation-justified basis -- the permutation test answers "how many
-    EOFs carry real signal," not "how many an h=6 ESN forecast actually
-    benefits from conditioning on"; those turn out to be different
-    questions, and we follow the one that matters for this task.
+    noticeably better forecast skill than the larger, permutation-justified
+    basis -- the permutation test answers "how many EOFs carry real
+    signal," not "how many an h=6 ESN forecast actually benefits from
+    conditioning on"; those turn out to be different questions, and we
+    follow the one that matters for this task.
+  - A leaking-rate term (see the slides for the equation and citation) is
+    added to the reservoir recurrence and jointly re-tuned with the rest
+    of the architecture, selected against a tail-weighted Niño3.4 metric
+    rather than plain held-out CRPS. Winner: leak=0.6 (vs. the no-leak
+    default of 1.0), otherwise the same architecture as before. This
+    trades some everyday rolling skill for more responsiveness to a
+    sustained build-up like 2026's -- see rebuild_official_cache_leaky.py
+    (not part of this repo) for the exact re-tune.
 
-Two analyses are cached (see build_final_eesn_results_K10.py for how they
+Two analyses are cached (see rebuild_official_cache_leaky.py for how they
 were produced): a 79-origin rolling historical test-block evaluation
 (2019-2025, directly comparable to SSTA-analysis's own 94-origin
 benchmark), and a single-origin operational forecast (origin = April 2026,
@@ -38,6 +45,7 @@ same-lead-time comparison between the two process models.
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 
@@ -48,13 +56,17 @@ plt.rcParams.update({"font.size": 14})
 ROOT = Path(__file__).resolve().parents[1]
 _cache = np.load(ROOT / "results" / "eesn_p10_tau6_apr2026.npz")
 _dstm = np.load(ROOT / "results" / "dstm_p10_tau6_oct2026_forecast.npz")
+_dstm_rolling = np.load(ROOT / "results" / "dstm_rolling_oct2026.npz")
+_tail_weight = np.load(ROOT / "results" / "tail_weight_illustration.npz")
+_rollout = np.load(ROOT / "results" / "official_rollout_jan2026_apr2027.npz")
 
 K = int(_cache["K"])
 Phi = _cache["Phi"]                      # (m, K)
 mu = _cache["mu"]                        # (m,)
 WINNER = dict(numLayers=int(_cache["winner_num_layers"]), layerOneDimRed=int(_cache["winner_dim_red_dim"]),
               curNhOne=int(_cache["winner_nh_one"]), curNhTwo=int(_cache["winner_nh_two"]),
-              delta=float(_cache["winner_delta"]), ridge=float(_cache["ridge"]))
+              delta=float(_cache["winner_delta"]), leak=float(_cache["winner_leak"]),
+              ridge=float(_cache["ridge"]))
 
 X_test_true = test.values[:, ocean.values].astype("float64")   # (10, m), true 2026 Jan-Oct
 
@@ -69,12 +81,25 @@ ROLLING = dict(
     nino_lo=_cache["nino_lo_rolling"], nino_hi=_cache["nino_hi_rolling"],
 )
 
-# ---- SSTA-analysis's own D-EESN benchmark, for direct comparison ----
+# ---- SSTA-analysis's own D-EESN benchmark -- kept only for the single
+# operational-point comparison later (plot_eesn_nino34_operational) ----
 SSTA = dict(
     mse=float(_cache["ssta_mse"]), crps=float(_cache["ssta_crps"]),
     mae_extreme=float(_cache["ssta_mae_extreme"]), crps_extreme=float(_cache["ssta_crps_extreme"]),
     coverage_levels=_cache["ssta_coverage_levels"], coverage_values=_cache["ssta_coverage_values"],
     skill_ratio=float(_cache["ssta_skill_ratio"]), nino_operational=float(_cache["ssta_nino_operational"]),
+)
+
+# ---- Josh's DSTM, SAME 79 rolling origins as ROLLING above (2019-2025) --
+# its already-fit M/Sigma_eta posterior applied to those origins directly,
+# no refitting needed. "Extreme" = the tercile of these 79 origins with the
+# largest |true Nino3.4|, from the RAW observed field (shared definition,
+# identical origin set used for both models' own extreme metrics) ----
+DSTM_ROLLING = dict(
+    mse=float(_dstm_rolling["rolling_mse"]), crps=float(_dstm_rolling["rolling_crps"]),
+    mae_extreme=float(_dstm_rolling["rolling_mae_extreme"]), crps_extreme=float(_dstm_rolling["rolling_crps_extreme"]),
+    skill_ratio=float(_dstm_rolling["rolling_skill_ratio"]),
+    extreme_n=int(_dstm_rolling["extreme_n"]), extreme_frac=float(_dstm_rolling["extreme_frac"]),
 )
 
 # ---- single-origin operational forecast (Apr 2026 -> Oct 2026) ----
@@ -104,6 +129,75 @@ def _to_grid(vecs):
     return out
 
 
+# ---------------------------------------------------------------- tail-weight illustration
+def plot_tail_weight_illustration(figsize=(10, 3.2)):
+    """What the tail-weighted tuning criterion actually weights: true
+    Nino3.4 at each tune-validation origin (top) and the resulting
+    per-origin weight w_i = max(0,true)^2, normalized (bottom) -- from
+    the original (delta,leak,ridge) tuning run that selected leak=0.6."""
+    dates = _tail_weight["dates"].astype("datetime64[D]")
+    nino_true = _tail_weight["nino_true"]
+    tw = _tail_weight["tail_weight"]
+
+    fig, axes = plt.subplots(2, 1, figsize=figsize, sharex=True, constrained_layout=True)
+    ax = axes[0]
+    ax.bar(dates, nino_true, width=20, color=np.where(nino_true > 0, "C3", "C0"))
+    ax.axhline(0, color="k", lw=0.6)
+    ax.set_ylabel("True Niño 3.4 (°C)")
+    ax.grid(axis="y", color="#d9d9d9", linewidth=0.7)
+    ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+
+    ax = axes[1]
+    ax.bar(dates, tw, width=20, color="C1")
+    ax.set_ylabel("Tail weight $w_i$")
+    ax.grid(axis="y", color="#d9d9d9", linewidth=0.7)
+    ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    n = len(dates)
+    tick_idx = np.linspace(0, n - 1, 6).astype(int)
+    ax.set_xticks(dates[tick_idx])
+    ax.set_xticklabels([str(d)[:7] for d in dates[tick_idx]], rotation=0, ha="center", fontsize=10)
+    return fig
+
+
+# ---------------------------------------------------------------- walk-forward rollout, Jan2026-Apr2027
+def plot_official_rollout(figsize=(12, 4.5), highlight_months=6):
+    """Walk-forward rolling Nino3.4 forecast, Jan 2026 - Apr 2027 (same
+    design as Slide_code.py::plot_nino_forecast(extended=True) -- origins
+    Jul2025 through Oct2026, each an independent real-data h=6 forecast,
+    no forecast chaining): EESN (this course's archived leak=0.6 winner)
+    vs. Josh's DSTM. `highlight_months` shades the first N observed
+    months, where EESN's point forecast tracks the build-up more closely
+    than DSTM's."""
+    times = _rollout["target_times"].astype("datetime64[D]")
+    eesn_mean, eesn_lo, eesn_hi = _rollout["eesn_mean"], _rollout["eesn_lo"], _rollout["eesn_hi"]
+    nino_obs, n_obs = _rollout["nino_obs"], int(_rollout["n_obs_targets"])
+    dstm_times = _rollout["dstm_times"].astype("datetime64[M]")
+    dstm_mean, dstm_lo, dstm_hi = _rollout["dstm_mean"], _rollout["dstm_lo"], _rollout["dstm_hi"]
+
+    month_name = pd.Timestamp(times[highlight_months - 1]).strftime("%b")
+    fig, ax = plt.subplots(figsize=figsize, constrained_layout=True)
+    ax.axvspan(times[0], times[highlight_months - 1], color="C0", alpha=0.08, lw=0,
+               label=f"EESN tracks closer (Jan-{month_name} 2026)")
+    ax.fill_between(dstm_times, dstm_lo, dstm_hi, color="C1", alpha=0.18, label="DSTM 95% interval")
+    ax.plot(dstm_times, dstm_mean, color="C1", lw=2, ls="--", label="DSTM forecast mean (p=10, h=6)")
+    ax.fill_between(times, eesn_lo, eesn_hi, color="C0", alpha=0.25, label="EESN 95% interval")
+    ax.plot(times, eesn_mean, color="C0", lw=2, label="EESN forecast mean (p=10, h=6, leak=0.6)")
+    ax.plot(times[:n_obs], nino_obs, "o-", color="k", ms=5, lw=1.3, label="Observed")
+    ax.axvspan(times[n_obs - 1], times[-1], color="0.5", alpha=0.10, lw=0, label="No observations yet")
+    ax.axhline(0, color="k", lw=0.5)
+    ax.set_ylabel("Niño 3.4 anomaly (°C)")
+    ax.legend(frameon=False, loc="upper left", fontsize=9.5, ncol=2)
+    ax.grid(axis="y", color="#d9d9d9", linewidth=0.7)
+    ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    return fig
+
+
 # ---------------------------------------------------------------- rolling skill
 def plot_eesn_rolling_skill(figsize=(10, 2.5)):
     """TIES EESN's rolling 79-origin Nino3.4 skill check (2019-2025) --
@@ -130,19 +224,21 @@ def plot_eesn_rolling_skill(figsize=(10, 2.5)):
     return fig
 
 
-def plot_eesn_vs_ssta_skill(figsize=(8, 2.9)):
-    """Grouped bar comparison: TIES EESN (this course, ERA5) vs
-    SSTA-analysis's own D-EESN (ERSSTv6) -- same architecture family,
-    same h=6 lead, independently fit on two different datasets."""
+def plot_eesn_vs_dstm_skill(figsize=(8, 2.2)):
+    """Grouped bar comparison on the SAME 79 rolling origins (2019-2025):
+    leaky TIES EESN vs. Josh's DSTM, both scored against their own
+    K=10-reconstructed truth. 'Extreme' = the tercile of these 79 origins
+    with the largest |true Nino3.4| (raw observed field), shared between
+    both models so the comparison uses an identical origin set."""
     metrics = ["MSE", "CRPS", "MAE\n(extreme)", "CRPS\n(extreme)"]
     ties_vals = [ROLLING["mse"], ROLLING["crps"], ROLLING["mae_extreme"], ROLLING["crps_extreme"]]
-    ssta_vals = [SSTA["mse"], SSTA["crps"], SSTA["mae_extreme"], SSTA["crps_extreme"]]
+    dstm_vals = [DSTM_ROLLING["mse"], DSTM_ROLLING["crps"], DSTM_ROLLING["mae_extreme"], DSTM_ROLLING["crps_extreme"]]
 
     x = np.arange(len(metrics))
     width = 0.35
     fig, ax = plt.subplots(figsize=figsize)
-    ax.bar(x - width / 2, ties_vals, width, label="TIES EESN (ERA5)", color="C0")
-    ax.bar(x + width / 2, ssta_vals, width, label="SSTA-analysis D-EESN (ERSSTv6)", color="C3")
+    ax.bar(x - width / 2, ties_vals, width, label="Leaky TIES EESN (leak=0.6)", color="C0")
+    ax.bar(x + width / 2, dstm_vals, width, label="Josh's DSTM (linear, p=10)", color="C1")
     ax.set_xticks(x)
     ax.set_xticklabels(metrics)
     ax.set_ylabel("°C (or °C²)")

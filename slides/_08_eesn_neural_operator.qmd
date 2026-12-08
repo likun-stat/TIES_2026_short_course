@@ -4,11 +4,11 @@
 <style>
 #eesn-schematic { max-height: 260px !important; width: auto !important; height: auto !important; }
 #eesn-nino34-op { max-height: 420px !important; width: auto !important; height: auto !important; }
-#eesn-vs-ssta { max-height: 320px !important; width: auto !important; height: auto !important; }
+#eesn-vs-dstm { max-height: 320px !important; width: auto !important; height: auto !important; }
 </style>
 ```
 
-## Echo State Networks
+## Deep Ensemble Echo State Networks (D-EESN)
 ### From a fixed matrix to a flexible map
 
 The DSTM's process model:
@@ -20,7 +20,7 @@ $$
  - $\mathbf M$ is a single $p\times p$ matrix: the same linear update, every time, everywhere
  - **What if the evolution is nonlinear?**
 
-## Echo State Networks
+## Deep Ensemble Echo State Networks (D-EESN)
 ### From a fixed matrix to a flexible map
 
 General recipe: replace the fixed operator with a flexible, trainable one.
@@ -33,7 +33,7 @@ $$
  - GRUs, Fourier neural operators, and convolutional integro-difference operators are all different choices of "NN" here
  - Here: an **Echo State Network (ESN)**
 
-## Echo State Networks
+## Deep Ensemble Echo State Networks (D-EESN)
 ### What's an ESN?
 
  - **Reservoir**: a large, random, nonlinear transformation of the input history -- not trained
@@ -41,7 +41,17 @@ $$
  - Fitting = one closed-form regression. No gradient descent, no training loop
  - Uncertainty: draw many independent random reservoirs; the spread across them **is** the forecast uncertainty -- the same ensemble idea used elsewhere this course
 
-## Echo State Networks
+## Deep Ensemble Echo State Networks (D-EESN)
+### Why "ensemble"?
+
+A single reservoir draw is just one random, untrained nonlinear feature map. Fit the ridge readout to it and you get one point forecast -- with no sense of how uncertain it is.
+
+ - **No single reservoir is special**: $W$ and $U$ are drawn once from a fixed random distribution and never updated -- a different random seed gives an equally valid, but different, feature map
+ - **Averaging over many draws stabilizes the point forecast** -- the same variance-reduction idea behind bagging and random-feature methods
+ - **The spread across draws stands in for a predictive distribution**: with no fitted probability model (no $\boldsymbol\Sigma_\eta$ the way DSTM has one), disagreement among $E$ independent reservoirs is the only uncertainty signal available
+ - This is the "Ensemble" in D-EESN: $E=500$ independent random reservoir stacks, each paired with the same closed-form ridge readout
+
+## Deep Ensemble Echo State Networks (D-EESN)
 ### Going "deep": stacking reservoirs
 
 ```{python}
@@ -58,27 +68,76 @@ plt.show()
  - Every layer's summary also feeds the final readout directly (feature links)
  - Only the ridge readout is trained
 
-## Echo State Networks
+## Deep Ensemble Echo State Networks (D-EESN)
 ### Architecture for this task
 
- - $K=10$ EOFs, recomputed on data through April 2026 (matches the collaborator's own DSTM training convention)
-   - The permutation test from earlier in the course picks $K=35$ -- that answers "how many EOFs carry real signal," not "how many an $h=6$ ESN forecast benefits from conditioning on"
-   - A truncation scan on the rolling evaluation below answers the second question directly: $K=10$ gives *better* skill (lower MSE/CRPS, higher skill-over-persistence)
+ - $p=10$ EOFs, recomputed on data through April 2026 (matches the collaborator's own DSTM training convention)
+   - The permutation test from earlier in the course picks $p=35$ -- that answers "how many EOFs carry real signal," not "how many an $h=6$ ESN forecast benefits from conditioning on"
+   - A truncation scan on the rolling evaluation below answers the second question directly: $p=10$ gives *better* skill (lower MSE/CRPS, higher skill-over-persistence)
  - $h=6$, direct forecast -- same lead time as the DSTM worked example, so the two process models are directly comparable
  - Trained on every available month up to the forecast origin; the forecast target always lies strictly beyond the training record
+ - Training procedure is otherwise unchanged by the leaking-rate term below: still one closed-form ridge regression per random reservoir draw, no gradient descent -- the leak only modifies the (untrained) reservoir recurrence itself
 
-## Echo State Networks
+## Deep Ensemble Echo State Networks (D-EESN)
+### The leaky-integration reservoir
+
+The reservoir recurrence carries one extra term, applied at every layer of the deep stack:
+
+$$
+h_t = (1-\lambda)\,h_{t-1} + \lambda \tanh(W h_{t-1} + U z_t).
+$$
+
+ - $\lambda=1$ recovers the plain reservoir recurrence exactly -- nothing is lost by adding this term
+ - $\lambda<1$ blends in more of the *previous* state at every step: the reservoir's memory becomes a smoother, longer-running summary of recent months, instead of a sharp function of just the latest one
+ - Traditional ESN applications often include a term like this -- but McDermott and Wikle's own D-EESN paper considered it and dropped it:
+
+::: aside
+McDermott, P. L., & Wikle, C. K. (2019). Deep echo state networks with uncertainty quantification for spatio-temporal forecasting. *Environmetrics*, 30(3), e2553. https://doi.org/10.1002/env.2553
+:::
+
+## Deep Ensemble Echo State Networks (D-EESN)
 ### Tuning
 
- - Grid search over depth, reservoir width, spectral radius, and ridge strength -- swept jointly, at the $h=6$ lead this course uses
- - $108$ architectures $\times$ $5$ ridge values $\times$ $20$ random reservoirs, selected by held-out CRPS
- - Winner: the deepest setting tried (7 layers), moderate width, almost no regularization -- the random-reservoir ensemble already regularizes on its own
+ - Grid search over depth, reservoir width, spectral radius, leaking rate $\lambda$, and ridge strength -- swept jointly, at the $h=6$ lead this course uses
+ - Selection criterion: a **tail-weighted** Niño 3.4 metric -- each validation origin weighted by $\max(0, \text{true Niño3.4})^2$ -- rather than plain held-out CRPS
+   - Why: a validation set drawn from mostly-typical historical months rewards whatever forecast stays closest to "typical," which is also, almost by definition, whatever responds least to a genuinely unprecedented build-up like 2026's
+ - $108$ architectures $\times$ $5$ leak values $\times$ $5$ ridge values $\times$ $20$ random reservoirs (plus a smaller, cheaper focused leak/ridge re-tune at the winning architecture, which the full search did not beat)
+   - Every candidate cross-checked against plain CRPS/MSPE: with only $\sim$13 effective validation origins under tail-weighting, the single best-by-tail-metric config is easily an overfit, degenerate pick
+ - Winner: the deepest setting tried (7 layers), moderate width, almost no regularization, leaking rate $\lambda=0.6$ -- the random-reservoir ensemble already regularizes on its own
+
+## Deep Ensemble Echo State Networks (D-EESN)
+### Why tail-weighted, not plain MSE?
+
+Plain MSE averages error equally across every validation origin -- but most historical months are ordinary (near-zero Niño 3.4). A forecast that just stays close to climatological normal scores *well* on average, which is also exactly the behavior that would miss a genuine, unprecedented build-up.
+
+$$
+\text{tail mse} = \sum_i w_i \,(\hat{y}_i - y_i)^2, \qquad w_i = \frac{\max(0, y_i)^2}{\sum_j \max(0, y_j)^2}
+$$
+
+ - $y_i$ = true Niño 3.4 at validation origin $i$ -- cold/neutral months get $w_i=0$ and drop out entirely
+ - Warm months count in proportion to the *square* of how warm they were -- the warmest handful of months end up dominating the score
+ - Directly targets validation's blind spot: instead of "good on average," it asks "good specifically on the months that look like a building event"
+
+## Deep Ensemble Echo State Networks (D-EESN)
+### What it actually weights
+
+```{python}
+#| label: tail-weight-illustration
+#| fig-align: center
+#| out-width: 85%
+from EESN_slide_code import plot_tail_weight_illustration
+fig = plot_tail_weight_illustration()
+plt.show()
+```
+
+ - Nearly all weight falls on the 2015-16 El Niño -- the one genuinely comparable historical event in this validation block
+ - Effective sample size $1/\sum_i w_i^2 \approx 13$ of 69 origins -- small enough that the top-ranked config is easily just an overfit to this one event, hence the standard-CRPS cross-check
 
 ## Validation
 ### A real, independent check
 
- - Second, independent study: same model family (D-EESN), different dataset (SSTA-analysis, ERSSTv6)
- - Scored identically: a rolling test block never trained on
+ - A 79-origin rolling test block (2019-2025) never trained on -- first question: does the model actually beat naive persistence?
+ - Second question: how does it compare to an independently-built model -- Josh's DSTM -- on the exact same origins?
 
 ## Validation
 ### Rolling Niño 3.4 skill
@@ -94,20 +153,21 @@ plt.show()
 ```
 
 ## Validation
-### TIES EESN vs. SSTA-analysis D-EESN
+### TIES EESN vs. Josh's DSTM
 
 ```{python}
-#| label: eesn-vs-ssta
+#| label: eesn-vs-dstm
 #| fig-align: center
 #| out-width: 65%
 #| classes: nostretch
-from EESN_slide_code import plot_eesn_vs_ssta_skill
-fig = plot_eesn_vs_ssta_skill()
+from EESN_slide_code import plot_eesn_vs_dstm_skill
+fig = plot_eesn_vs_dstm_skill()
 plt.show()
 ```
 
- - Two independent fits, two different datasets, comparable results on every metric
- - The tuned-$K$ TIES fit edges out SSTA-analysis's own D-EESN on every metric (skill-over-persistence $2.6\times$ vs.\ $1.6\times$)
+ - Same 79 rolling origins, same $h=6$ lead: linear DSTM vs. leaky-integration EESN
+ - **"Extreme" defined explicitly**: the third of these 79 origins with the largest $|\text{true Niño3.4}|$ (26 months) -- MAE/CRPS restricted to just those
+ - DSTM wins every metric (skill $2.5\times$ vs.\ $1.8\times$) -- leaky integration's extra responsiveness costs some everyday accuracy
 
 ## October 2026 Forecast
 ### Setup
@@ -143,7 +203,7 @@ plt.show()
 ### DSTM vs. EESN, side by side
 
  - Same course, same operational design (origin = April 2026, $h=6$)
- - Josh's linear DSTM ($p=10$) vs.\ this EESN ($K=10$) -- forecasting the exact same month
+ - Josh's linear DSTM ($p=10$) vs.\ this EESN ($p=10$) -- forecasting the exact same month
 
 ## October 2026 Forecast
 ### DSTM vs. EESN, side by side
@@ -174,15 +234,36 @@ plt.show()
 
  - 2026 became a strong El Niño; every point forecast here undershoots the real outcome
  - DSTM's wider, fully-propagated posterior interval still reaches it
- - EESN's tighter ensemble spread does not
+ - The leaky-integration EESN's ensemble spread is noticeably wider than a non-leaky fit would give -- it closes much of the gap, but still falls short at the 90% level
 
 ## October 2026 Forecast
 ### Niño 3.4 -- why the gap?
 
  - Both trained identically: through April 2026, no later information, same $h=6$ lead
  - DSTM: uncertainty from a *fitted* $\boldsymbol\Sigma_\eta$, with genuine parameter uncertainty from full Bayesian inference
- - EESN: uncertainty from how much 500 random reservoirs disagree with each other -- a narrower, more mechanical notion of spread
- - Neither model's best guess sees a once-in-a-generation acceleration coming at $h=6$ with no 2026 conditioning -- but only one interval was wide enough to leave the door open
+ - EESN: uncertainty from how much 500 random reservoirs disagree with each other -- leaking rate $\lambda=0.6$ widens this spread substantially, but it is still a more mechanical notion than DSTM's fully propagated posterior
+ - Neither model's best guess sees a once-in-a-generation acceleration coming at $h=6$ with no 2026 conditioning -- but only DSTM's interval was wide enough to leave the door open
+
+## October 2026 Forecast
+### Zooming out: the full build-up, not just one point
+
+The single Oct 2026 comparison is one target from one origin. Walking the SAME fit forward across every origin from Jul 2025 through Oct 2026 -- each an independent, real-data $h=6$ forecast, no forecast chaining -- gives the whole trajectory:
+
+```{python}
+#| label: official-rollout
+#| fig-align: center
+#| out-width: 95%
+from EESN_slide_code import plot_official_rollout
+fig = plot_official_rollout()
+plt.show()
+```
+
+## October 2026 Forecast
+### D-EESN actually leads early on
+
+ - Jan-Jul 2026: **EESN's point forecast tracks the true build-up more closely than DSTM's** -- DSTM's mean stays flat or even dips negative through April while Niño 3.4 is already climbing past $0.5$
+ - Aug-Oct 2026: DSTM catches up and overtakes as the build-up accelerates further, consistent with the single Oct-2026 point shown earlier
+ - The leaky-integration term is doing real work here -- it is specifically what lets EESN's mean start rising in Feb-Mar instead of staying flat like a non-leaky fit would
 
 ## Takeaway
 ### One template, two process models
@@ -199,5 +280,34 @@ plt.show()
 
  - Both slot into the same data model / process model / parameter model recipe from Day 1 -- only the process model box changes
  - Checking a result against an independently-built model, on independent data, is one of the best tools for trusting -- or catching problems with -- either one
- - Here it surfaced something concrete: on the same October-2026 forecast, the DSTM's fully Bayesian uncertainty reached the true outcome and the EESN's ensemble spread did not
+ - Here it surfaced something concrete: on the same October-2026 forecast, the DSTM's fully Bayesian uncertainty reached the true outcome; a leaky-integration EESN closes much of that gap but its ensemble spread still falls short
  - Flexibility and nonlinearity aren't free, and a method's honesty about what it doesn't know can matter as much as its point forecast
+
+## Potential Remedies
+### Combining TPDM with leaky integration
+
+Two separate improvements explored in this investigation, never tried together:
+
+ - **TPDM** (Cooley & Thibaud, 2019): an extremes-focused basis built from only the $k=100$ most extreme historical months by spatial radial norm, instead of ordinary covariance PCA. Already the single best basis choice found on its own -- $p=5$ TPDM beats covariance PCA $p=10$ on every metric at once (rolling skill $4.0\times$ vs. $2.6\times$, Oct 2026 point $1.41$ vs. $1.19$)
+ - **Leaky integration** ($\lambda=0.6$): this section's own result, traded some rolling skill for more responsiveness
+
+ Question: do the two combine, or does one undo the other?
+
+## Potential Remedies
+
+| Configuration | Rolling MSE | Rolling skill | Oct 2026 point |
+|---|---|---|---|
+| Cov. PCA $p{=}10,\lambda{=}1.0$ (baseline) | 0.251 | $2.6\times$ | 1.19 |
+| Cov. PCA $p{=}10,\lambda{=}0.6$ (this course) | 0.251 | $1.8\times$ | 1.05 |
+| TPDM $p{=}5,\lambda{=}1.0$ (archived) | 0.137 | $4.0\times$ | 1.41 |
+| TPDM $p{=}5,\lambda{=}0.6$ (untuned) | 0.197 | $1.9\times$ | 0.75 |
+| TPDM $p{=}5,\lambda{=}0.6$ (re-tuned $\delta$) | 0.196 | $2.0\times$ | 1.04 |
+| **True Niño 3.4** | -- | -- | **3.28** |
+
+## Potential Remedies
+### A mixed result -- and a re-tune that confirms it
+
+ - TPDM alone (no leak) remains the single strongest configuration found in this whole investigation -- better on every metric at once than either leaky variant
+ - Adding $\lambda=0.6$ to TPDM *improves* rolling skill over the covariance-PCA-plus-leak combination ($1.9\times$ vs. $1.8\times$) but *reduces* responsiveness to the actual 2026 build-up (Oct 2026 point $0.75$, further from $3.28$ than $1.05$)
+ - **Re-tuned** $(\delta,\lambda,\text{ridge})$ specifically for TPDM (same tail-weighted grid as covariance PCA): best leaky candidate only moves the needle slightly ($\delta=0.3$: skill $2.0\times$, point $1.04$) -- the grid's own top picks keep pulling back toward $\lambda=1$ (no leak)
+ - Conclusion: TPDM's strength comes from the *basis*, not from needing leaky integration -- it's already built from only the most extreme months, so the smoothing that helps covariance PCA has little left to add here

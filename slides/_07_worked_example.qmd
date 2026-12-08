@@ -108,7 +108,7 @@ python -m ipykernel install --user --name TIES_environment --display-name "TIES_
 ```{python}
 #| label: forecast-maps
 #| fig-align: center
-#| out-width: 95%
+#| out-width: 90%
 #| fig-dpi: 200
 fig = plot_forecast_maps("2026-10")
 plt.show()
