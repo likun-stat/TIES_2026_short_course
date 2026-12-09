@@ -6,7 +6,7 @@ author:
     affiliation: University of Missouri-Columbia
     email: likun.zhang@missouri.edu
   - name: Joshua S. North
-    affiliation: Not sure if I can list it
+    affiliation: None for this
     email: jsnowynorth@gmail.com
 date: 2026-12-08
 format: 

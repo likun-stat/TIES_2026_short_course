@@ -182,7 +182,7 @@ There are three sources of uncertainty we need to think about:
 
 
 
-
+## Data Model
 ### Gaussian measurement error
 
 A common choice is

@@ -110,7 +110,6 @@ def add_coast(ax, color="black", lw=0.8):
                colors=color, linewidths=lw, zorder=4)
 
 
-
 def plot_sst_anom(da, date, limit=4.0, show_box=True, label=None, figsize=(12, 4.8)):
     """SST anomaly map for one month, optionally with the Niño 3.4 box."""
     anom = da.sel(time=pd.Timestamp(date), method="nearest")
@@ -485,6 +484,85 @@ def plot_wind_decay(d=5/3, h=0.4, n_levels=6, k_cut=200, cliff_power=12,
 
     return fig
 
+
+
+def plot_diffusion(lams=(0.25, 1.0), L=1.0, b0=1.0, bL=1.0, n=50, n_curves=60,
+                   t_end=0.25, ratio=0.4, figsize=(11, 3.2)):
+    """Schematic (not data): 1D diffusion dY/dt = lam d2Y/dx2 on [0, L], two values of lam.
+
+    Initial condition Y_0(x) = 0, boundary conditions Y_t(0) = b0, Y_t(L) = bL.
+    Uses the explicit scheme from the slides,
+        Y_{t+dt}(x) = theta1 Y_t(x) + theta2 (Y_t(x+dx) + Y_t(x-dx)),
+    with theta2 = lam*dt/dx^2 = ratio and theta1 = 1 - 2*ratio (stable if ratio <= 1/2).
+    Both panels cover the same time window [0, t_end], so one shared color bar applies.
+    """
+    from matplotlib.colors import LinearSegmentedColormap, Normalize
+    from matplotlib.cm import ScalarMappable
+    from matplotlib.lines import Line2D
+
+    assert ratio <= 0.5, "explicit scheme is unstable for lam*dt/dx^2 > 1/2"
+    dx = L / (n + 1)
+    x = np.linspace(0, L, n + 2)               # x_0 = 0, ..., x_{n+1} = L
+
+    def simulate(lam):
+        dt = ratio * dx**2 / lam
+        n_steps = int(round(t_end / dt))
+        save = set(np.linspace(0, n_steps, n_curves).astype(int))
+        Y = np.zeros(n + 2)
+        Y[0], Y[-1] = b0, bL
+        curves, times = [], []
+        for step in range(n_steps + 1):
+            if step in save:
+                curves.append(Y.copy())
+                times.append(step * dt)
+            Y[1:-1] = (1 - 2 * ratio) * Y[1:-1] + ratio * (Y[:-2] + Y[2:])
+        return curves, times
+
+    cmap = LinearSegmentedColormap.from_list("time", ["#fcbba1", "#99000d"])
+    norm = Normalize(0, t_end)
+
+    fig = plt.figure(figsize=figsize, constrained_layout=True)
+    gs = fig.add_gridspec(1, 3, width_ratios=[1, 0.5, 1])
+    ax_l = fig.add_subplot(gs[0])
+    ax_m = fig.add_subplot(gs[1])
+    ax_r = fig.add_subplot(gs[2], sharey=ax_l)
+
+    for ax, lam in zip((ax_l, ax_r), lams):
+        curves, times = simulate(lam)
+        for Yc, tc in zip(curves[1:], times[1:]):
+            ax.plot(x, Yc, color=cmap(norm(tc)), lw=1.2)
+        ax.plot(x[1:-1], curves[0][1:-1], color="black", lw=2.5)
+        ax.plot(x, b0 + (bL - b0) * x / L, color="black", lw=1.5, ls="--")
+        ax.plot([0, L], [b0, bL], "o", color="black", ms=7, zorder=5)
+        ax.set_xlim(-0.02 * L, 1.02 * L)
+        ax.set_xticks([0, L])
+        ax.set_xticklabels([r"$0$", r"$L$"])
+        ax.set_xlabel(r"$x$")
+        ax.set_title(rf"$\lambda = {lam:g}$", fontsize=14)
+        ax.grid(alpha=0.3)
+
+    ax_l.set_ylim(-0.06 * b0, 1.12 * max(b0, bL))
+    if np.isclose(b0, bL):
+        ax_l.set_yticks([0, b0])
+        ax_l.set_yticklabels([r"$0$", r"$b_0 = b_L$"])
+    else:
+        ax_l.set_yticks([0, bL, b0])
+        ax_l.set_yticklabels([r"$0$", r"$b_L$", r"$b_0$"])
+    ax_l.set_ylabel(r"$Y_t(x)$")
+    plt.setp(ax_r.get_yticklabels(), visible=False)
+
+    # ---- shared legend in the middle: solid line, dashed line, color bar ----
+    ax_m.axis("off")
+    handles = [Line2D([], [], color="black", lw=2.5, label=r"initial condition"),
+               Line2D([], [], color="black", lw=1.5, ls="--", label="steady state")]
+    ax_m.legend(handles=handles, loc="upper center", frameon=False, fontsize=12,
+                handlelength=2.2)
+    cax = ax_m.inset_axes([0.38, 0.05, 0.2, 0.45])
+    cb = fig.colorbar(ScalarMappable(norm=norm, cmap=cmap), cax=cax)
+    cb.set_ticks([0, t_end])
+    cb.set_ticklabels([r"$t = 0$", "later"])
+    cb.ax.tick_params(labelsize=12)
+    return fig
 
 
 
