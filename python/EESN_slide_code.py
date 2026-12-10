@@ -49,7 +49,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 
-from Slide_code import train, test, ocean   # same raw data/coords, truncation-independent
+from Slide_code import train, test, ocean, add_coast   # same raw data/coords, truncation-independent
 
 plt.rcParams.update({"font.size": 14})
 
@@ -61,6 +61,8 @@ _tail_weight = np.load(ROOT / "results" / "tail_weight_illustration.npz")
 _rollout = np.load(ROOT / "results" / "official_rollout_jan2026_apr2027.npz")
 _tpdm_rollout = np.load(ROOT / "results" / "tpdm_rollout_jan2026_apr2027.npz")
 _three_way = np.load(ROOT / "results" / "final_three_way_comparison.npz")
+_tpdm_eof = np.load(ROOT / "results" / "tpdm_eof_maps.npz")
+_tpdm_op = np.load(ROOT / "results" / "tpdm_p5_tau6_apr2026.npz")
 
 K = int(_cache["K"])
 Phi = _cache["Phi"]                      # (m, K)
@@ -122,6 +124,17 @@ DSTM_OP = dict(
     median=float(np.median(nino_draws_oct_dstm)), mean=float(nino_draws_oct_dstm.mean()),
     lo95=float(np.quantile(nino_draws_oct_dstm, 0.025)), hi95=float(np.quantile(nino_draws_oct_dstm, 0.975)),
     true=float(_dstm["nino_true_oct2026"]),
+)
+
+# ---- recommended TPDM (p=5, no leak), SAME operational design (origin=Apr 2026, h=6) ----
+Phi_tpdm_op = _tpdm_op["Phi"]              # (m, 5)
+mu_tpdm_op = _tpdm_op["mu"]
+draws_coef_tpdm_op = _tpdm_op["draws_coef_operational"]        # (1, 5, 500)
+draws_phys_tpdm_op = (np.einsum("nke,mk->nme", draws_coef_tpdm_op, Phi_tpdm_op) + mu_tpdm_op[None, :, None])[0]   # (m, 500)
+TPDM_OP = dict(
+    median=float(_tpdm_op["nino_median_operational"]), mean=float(_tpdm_op["nino_mean_operational"]),
+    lo90=float(_tpdm_op["nino_lo90_operational"]), hi90=float(_tpdm_op["nino_hi90_operational"]),
+    true=float(_tpdm_op["nino_true_oct2026"]),
 )
 
 
@@ -314,6 +327,34 @@ def plot_three_way_metrics(figsize=(9, 3.4)):
     return fig
 
 
+def plot_tpdm_vs_dstm_metrics(figsize=(8, 2.8)):
+    """Grouped bar comparison, same 79 rolling origins / shared extreme-month
+    definition, SAME Apr2026-trained design: DSTM vs. the recommended TPDM
+    EESN (p=5, no leak) only."""
+    metrics = ["MSE", "CRPS", "MAE\n(extreme)", "CRPS\n(extreme)"]
+    keys = ["rolling_mse", "rolling_crps", "rolling_mae_extreme", "rolling_crps_extreme"]
+    models = list(_three_way["models"])
+    i_dstm, i_tpdm = models.index("DSTM"), models.index("TPDM EESN")
+
+    x = np.arange(len(metrics))
+    width = 0.35
+    fig, ax = plt.subplots(figsize=figsize)
+    ax.bar(x - width / 2, [float(_three_way[k][i_dstm]) for k in keys], width,
+           label="Bayesian DSTM (linear, p=10)", color=_TW_COLORS["DSTM"])
+    ax.bar(x + width / 2, [float(_three_way[k][i_tpdm]) for k in keys], width,
+           label="TPDM EESN (p=5, no leak)", color=_TW_COLORS["TPDM EESN"])
+    ax.set_xticks(x)
+    ax.set_xticklabels(metrics)
+    ax.set_ylabel("°C (or °C²)")
+    ax.legend(frameon=False, fontsize=10)
+    ax.grid(axis="y", color="#d9d9d9", linewidth=0.7)
+    ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    fig.tight_layout()
+    return fig
+
+
 def plot_three_way_oct2026(figsize=(7, 2.5)):
     """October 2026 point forecast (median), same three models, with the
     true observed value marked."""
@@ -336,6 +377,46 @@ def plot_three_way_oct2026(figsize=(7, 2.5)):
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     fig.tight_layout()
+    return fig
+
+
+# ---------------------------------------------------------------- TPDM EOF maps
+def plot_tpdm_eof_maps(ks=range(4), ncols=2, width=14, figsize=None):
+    """Spatial maps of the first few TPDM eigenvectors, styled exactly like
+    Slide_code.py::plot_eof_maps -- shared color scale, one colorbar,
+    coastlines -- except the title shows each component's share of
+    extremal mass (from the TPDM's own eigenvalues) instead of variance."""
+    ks = list(ks)
+    Phi_tpdm, mass_frac = _tpdm_eof["Phi"], _tpdm_eof["mass_frac"]
+    nrows = int(np.ceil(len(ks) / ncols))
+    lon, lat = train.longitude.values, train.latitude.values
+    map_aspect = np.ptp(lat) / np.ptp(lon)
+    if figsize is None:
+        panel_h = (width / ncols) * map_aspect + 0.9
+        figsize = (width, nrows * panel_h + 0.5)
+
+    fig, axes = plt.subplots(nrows, ncols, figsize=figsize, squeeze=False,
+                              constrained_layout=True)
+    flat = axes.ravel()
+    for ax in flat[len(ks):]:
+        ax.set_visible(False)
+
+    fields = [_to_grid(Phi_tpdm[:, k][None, :])[0] for k in ks]
+    gmax = max(np.nanmax(np.abs(f)) for f in fields)
+
+    im = None
+    for i, (ax, k, f) in enumerate(zip(flat, ks, fields)):
+        im = ax.pcolormesh(lon, lat, f, cmap="RdBu_r", vmin=-gmax, vmax=gmax,
+                            shading="auto", rasterized=True)
+        ax.set_facecolor("#e6e6e6")
+        add_coast(ax)
+        ax.set_aspect("equal")
+        ax.set_title(f"TPDM EOF {k + 1} ({mass_frac[k]:.1f}% of extremal mass)")
+        if i // ncols == nrows - 1 or i + ncols >= len(ks):
+            ax.set_xlabel("Longitude (°E)")
+        if i % ncols == 0:
+            ax.set_ylabel("Latitude (°N)")
+    fig.colorbar(im, ax=list(flat[:len(ks)]), shrink=0.8, pad=0.02, label="Loading")
     return fig
 
 
@@ -374,6 +455,26 @@ def plot_eesn_forecast_interval(limit=4.0, figsize=(11, 3.9)):
     return _plot_two_panels({k: f[k] for k in ["Lower 95% limit", "Upper 95% limit"]}, limit, figsize)
 
 
+def _tpdm_forecast_field_panels():
+    fc_mean = draws_phys_tpdm_op.mean(axis=1)
+    fc_lo, fc_hi = np.quantile(draws_phys_tpdm_op, [0.025, 0.975], axis=1)
+    return dict(Observed=X_test_true[9], **{"Forecast mean": fc_mean,
+                "Lower 95% limit": fc_lo, "Upper 95% limit": fc_hi})
+
+
+def plot_tpdm_forecast_mean(limit=4.0, figsize=(11, 3.9)):
+    """Observed vs. forecast mean, October 2026 (operational, trained through
+    Apr 2026) -- recommended TPDM EESN (p=5, no leak)."""
+    f = _tpdm_forecast_field_panels()
+    return _plot_two_panels({k: f[k] for k in ["Observed", "Forecast mean"]}, limit, figsize)
+
+
+def plot_tpdm_forecast_interval(limit=4.0, figsize=(11, 3.9)):
+    """Lower/upper 95% forecast limits, October 2026 -- TPDM EESN (p=5, no leak)."""
+    f = _tpdm_forecast_field_panels()
+    return _plot_two_panels({k: f[k] for k in ["Lower 95% limit", "Upper 95% limit"]}, limit, figsize)
+
+
 # ---------------------------------------------------------------- DSTM vs EESN forecast map
 def _plot_three_panels(fields, limit, figsize):
     panels = _to_grid(np.stack(list(fields.values())))
@@ -400,6 +501,16 @@ def plot_dstm_vs_eesn_forecast_mean(limit=4.0, figsize=(14, 3.9)):
     return _plot_three_panels(fields, limit, figsize)
 
 
+def plot_dstm_vs_tpdm_forecast_mean(limit=4.0, figsize=(14, 3.9)):
+    """Observed vs. each process model's forecast mean, October 2026 -- same
+    operational design (origin=Apr 2026, h=6), DSTM vs. the recommended
+    TPDM EESN (p=5, no leak)."""
+    tpdm_mean = draws_phys_tpdm_op.mean(axis=1)
+    dstm_mean = alpha_fc_oct_dstm.mean(axis=0) @ Phi_dstm.T + mu_dstm   # linear reconstruction: mean commutes
+    fields = {"Observed": X_test_true[9], "DSTM (linear, p=10)": dstm_mean, "TPDM EESN (nonlinear, p=5)": tpdm_mean}
+    return _plot_three_panels(fields, limit, figsize)
+
+
 # ---------------------------------------------------------------- operational Nino3.4 point
 def plot_eesn_nino34_operational(figsize=(9.5, 3.6)):
     """Single-point Oct-2026 Nino3.4 comparison: observed vs Josh's linear
@@ -417,6 +528,33 @@ def plot_eesn_nino34_operational(figsize=(9.5, 3.6)):
         ax.bar(i, val, color=col, alpha=0.85, width=0.6)
         if yerr is not None:
             ax.errorbar(i, val, yerr=yerr, color="black", capsize=6, lw=1.5, fmt="none")
+    ax.set_xticks(range(len(labels)))
+    ax.set_xticklabels(labels, fontsize=11)
+    ax.axhline(0, color="k", lw=0.6)
+    ax.set_ylabel("Niño 3.4 anomaly, Oct 2026 (°C)")
+    ax.grid(axis="y", color="#d9d9d9", linewidth=0.7)
+    ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    fig.tight_layout()
+    return fig
+
+
+def plot_tpdm_nino34_operational(figsize=(8, 3.6)):
+    """Single-point Oct-2026 Nino3.4 comparison: observed vs Josh's linear
+    DSTM vs the recommended TPDM EESN (p=5, no leak) -- same course/lead
+    time for all three, no external cross-check dataset."""
+    labels = ["Observed", "DSTM\n(linear, p=10)", "TPDM EESN\n(p=5, no leak)"]
+    vals = [TPDM_OP["true"], DSTM_OP["median"], TPDM_OP["median"]]
+    errs_lo = [0, DSTM_OP["median"] - DSTM_OP["lo95"], TPDM_OP["median"] - TPDM_OP["lo90"]]
+    errs_hi = [0, DSTM_OP["hi95"] - DSTM_OP["median"], TPDM_OP["hi90"] - TPDM_OP["median"]]
+
+    fig, ax = plt.subplots(figsize=figsize)
+    colors = ["k", "C1", "C2"]
+    for i, (lab, val, elo, ehi, col) in enumerate(zip(labels, vals, errs_lo, errs_hi, colors)):
+        ax.bar(i, val, color=col, alpha=0.85, width=0.55)
+        if i > 0:
+            ax.errorbar(i, val, yerr=[[elo], [ehi]], color="black", capsize=6, lw=1.5, fmt="none")
     ax.set_xticks(range(len(labels)))
     ax.set_xticklabels(labels, fontsize=11)
     ax.axhline(0, color="k", lw=0.6)

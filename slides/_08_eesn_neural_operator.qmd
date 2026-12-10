@@ -5,8 +5,56 @@
 #eesn-schematic { max-height: 260px !important; width: auto !important; height: auto !important; }
 #eesn-nino34-op { max-height: 420px !important; width: auto !important; height: auto !important; }
 #eesn-vs-dstm { max-height: 320px !important; width: auto !important; height: auto !important; }
+#tpdm-eof-maps { max-height: 340px !important; width: auto !important; height: auto !important; }
 </style>
 ```
+
+## Deep Ensemble Echo State Networks (D-EESN)
+### Trying a different $\boldsymbol{\Phi}_{\alpha}$
+
+The DSTM's data and process model:
+
+$$
+\begin{align*}
+    \boldsymbol{Z}_t & = \boldsymbol{H}_t\boldsymbol{\Phi}_{\alpha}\boldsymbol{\alpha}_{t} + \boldsymbol{\epsilon}_t \\
+    \boldsymbol{\alpha}_{t} & = \boldsymbol{M}_{\alpha}\boldsymbol{\alpha}_{t-1} + \boldsymbol{\gamma}_t,
+\end{align*}
+$$
+
+ - For our neural operator, $\boldsymbol{\Phi}_{\alpha}$ is chosen to be the first $p$ spatial "EOFs" of the Tail Pairwise Dependence Matrix (TPDM).
+ - [**Tail Pairwise Dependence Matrix**]{style="color: #0aa192;"} (TPDM; Cooley & Thibaud, 2019): built the same way, but using only the handful of months that actually look like extreme events, so the resulting "EOFs" describe how *extremes* co-occur spatially, not how typical anomalies do
+
+
+
+
+
+## TPDM
+### Construction
+
+ 1. Rank-transform each grid cell to a common heavy-tailed scale: $U_i(t) = \text{rank}_i(t)/(T+1)$, $\quad Y_i(t) = (1-U_i(t))^{-1/2}$
+ 2. Compute the spatial radial norm at each time, $R(t) = \lVert \boldsymbol{Y}(t) \rVert_2$
+ 3. Keep only the $k=100$ months with the largest $R(t)$ -- the most jointly-extreme months on record
+ 4. Form the TPDM from just those months and their angular components $\boldsymbol{W}(t) = \boldsymbol{Y}(t)/R(t)$:
+$$
+\boldsymbol{\Sigma} = \frac{2}{k}\sum_{t \,\in\, \text{extreme}} \boldsymbol{W}(t)\boldsymbol{W}(t)'
+$$
+
+ - Eigendecomposing $\boldsymbol{\Sigma}$ gives the "EOFs" of *extremal* dependence -- the first $p$ eigenvectors become $\boldsymbol{\Phi}_{\alpha}$, used in the exact same data/process model as before
+
+## TPDM
+### The first 4 TPDM EOFs
+
+```{python}
+#| label: tpdm-eof-maps
+#| fig-align: center
+#| out-width: 95%
+#| fig-dpi: 200
+from EESN_slide_code import plot_tpdm_eof_maps
+fig = plot_tpdm_eof_maps()
+plt.show()
+```
+
+ - EOF 1 alone carries $47\%$ of all extremal mass and is entirely one-signed -- unlike any ordinary covariance EOF (cf. page 24), this is a basin-wide "is this an extreme event or not" direction
 
 ## Deep Ensemble Echo State Networks (D-EESN)
 ### From a fixed matrix to a flexible map
@@ -22,7 +70,7 @@ $$
 
  - $\mathbf M_\alpha$ is a single $p\times p$ matrix: the same linear update, every time, everywhere
  - **What if the evolution is nonlinear?**
-
+ 
 ## Deep Ensemble Echo State Networks (D-EESN)
 ### From a fixed matrix to a flexible map
 
@@ -46,10 +94,42 @@ $$
 
 A single snapshot --- $\boldsymbol{W}$ is the same fixed matrix reused at every time step, feeding the reservoir's previous state back into itself. That's what makes it an echo **state** network, not just a random feedforward map.
 
-## Deep Ensemble Echo State Networks (D-EESN)
-### What's an ESN?
+## Deep Ensemble Echo State Networks (D-EESN) 
 
- - Uncertainty: draw many independent random reservoirs; the spread across them **is** the forecast uncertainty -- the same ensemble idea used elsewhere this course
+### What is an ESN?
+
+For $t=1,\ldots,T$, a basic echo state network (ESN) uses the following equations.
+
+$$
+\begin{aligned}
+\text{Output} \quad
+& \alpha_t = W^{\mathrm{out}}h_t, \\
+\text{Hidden state} \quad
+& h_t = (1-\alpha_{\mathrm{leak}})h_{t-1}
+      + \alpha_{\mathrm{leak}}\tilde{h}_t, \\
+\text{Candidate state} \quad
+& \tilde{h}_t = g_h\!\left(
+    \frac{\nu}{|\lambda_w|}W^{\mathrm{in}}h_{t-1} + Ux_t
+  \right).
+\end{aligned}
+$$
+
+We draw the entries of $W^{\mathrm{in}}=[w_{i,\ell}^{\mathrm{in}}]_{i,\ell}$
+and $U=[u_{i,j}]_{i,j}$ once and keep them fixed.
+
+$$
+\begin{aligned}
+w_{i,\ell}^{\mathrm{in}} \mid \gamma_{i,\ell}^{w}
+&\sim \gamma_{i,\ell}^{w}\operatorname{Unif}(-a_w,a_w)
+    + (1-\gamma_{i,\ell}^{w})\delta_0, \\
+u_{i,j} \mid \gamma_{i,j}^{u}
+&\sim \gamma_{i,j}^{u}\operatorname{Unif}(-a_u,a_u)
+    + (1-\gamma_{i,j}^{u})\delta_0, \\
+\gamma_{i,\ell}^{w}
+&\sim \operatorname{Bernoulli}(\pi_w), \qquad
+\gamma_{i,j}^{u} \sim \operatorname{Bernoulli}(\pi_u).
+\end{aligned}
+$$
 
 ## Deep Ensemble Echo State Networks (D-EESN)
 ### Why "ensemble"?
@@ -109,7 +189,7 @@ McDermott, P. L., & Wikle, C. K. (2019). Deep echo state networks with uncertain
 ### Tuning
 
  - Grid search over depth, reservoir width, spectral radius, leaking rate $\lambda$, and ridge strength -- swept jointly, at the $h=6$ lead this course uses
- - Selection criterion: a **tail-weighted** Niño 3.4 metric -- each validation origin weighted by $\max(0, \text{true Niño3.4})^2$ -- rather than plain held-out CRPS
+ - Selection criterion: a **tail-weighted** Niño 3.4 metric -- each validation origin weighted by $\max(0,$ true Niño3.4$)^2$ -- rather than plain held-out CRPS
    - Why: a validation set drawn from mostly-typical historical months rewards whatever forecast stays closest to "typical," which is also, almost by definition, whatever responds least to a genuinely unprecedented build-up like 2026's
  - $108$ architectures $\times$ $5$ leak values $\times$ $5$ ridge values $\times$ $20$ random reservoirs (plus a smaller, cheaper focused leak/ridge re-tune at the winning architecture, which the full search did not beat)
    - Every candidate cross-checked against plain CRPS/MSPE: with only $\sim$13 effective validation origins under tail-weighting, the single best-by-tail-metric config is easily an overfit, degenerate pick
@@ -166,18 +246,17 @@ plt.show()
 ### D-EESN vs. Bayesian DSTM
 
 ```{python}
-#| label: eesn-vs-dstm
+#| label: metrics
 #| fig-align: center
-#| out-width: 65%
-#| classes: nostretch
-from EESN_slide_code import plot_eesn_vs_dstm_skill
-fig = plot_eesn_vs_dstm_skill()
+#| out-width: 90%
+from EESN_slide_code import plot_tpdm_vs_dstm_metrics
+fig = plot_tpdm_vs_dstm_metrics()
 plt.show()
 ```
 
- - Same 79 rolling origins, same $h=6$ lead: linear DSTM vs. leaky-integration EESN
- - **"Extreme" defined explicitly**: the third of these 79 origins with the largest $|\text{true Niño3.4}|$ (26 months) -- MAE/CRPS restricted to just those
- - DSTM wins every metric (skill $2.5\times$ vs.\ $1.8\times$) -- leaky integration's extra responsiveness costs some everyday accuracy
+ - Same 79 rolling origins, same $h=6$ lead: linear DSTM vs. the recommended TPDM EESN ($p=5$, no leak)
+ - **"Extreme" defined explicitly**: the third of these 79 origins with the largest |true Niño3.4| (26 months) -- MAE/CRPS restricted to just those
+ - TPDM EESN wins every metric shown, including skill-over-persistence ($2.6\times$ vs.\ DSTM's $2.5\times$) -- the first D-EESN configuration in this investigation to beat the Bayesian DSTM on its own rolling test block
 
 ## October 2026 Forecast
 ### Setup
@@ -192,8 +271,8 @@ plt.show()
 #| label: eesn-field-mean
 #| fig-align: center
 #| out-width: 90%
-from EESN_slide_code import plot_eesn_forecast_mean
-fig = plot_eesn_forecast_mean()
+from EESN_slide_code import plot_tpdm_forecast_mean
+fig = plot_tpdm_forecast_mean()
 plt.show()
 ```
 
@@ -204,8 +283,8 @@ plt.show()
 #| label: eesn-field-interval
 #| fig-align: center
 #| out-width: 90%
-from EESN_slide_code import plot_eesn_forecast_interval
-fig = plot_eesn_forecast_interval()
+from EESN_slide_code import plot_tpdm_forecast_interval
+fig = plot_tpdm_forecast_interval()
 plt.show()
 ```
 
@@ -213,7 +292,7 @@ plt.show()
 ### DSTM vs. D-EESN, side by side
 
  - Same course, same operational design (origin = April 2026, $h=6$)
- - Bayesian linear DSTM ($p=10$) vs.\ this EESN ($p=10$) -- forecasting the exact same month
+ - Bayesian linear DSTM ($p=10$) vs.\ the recommended TPDM EESN ($p=5$, no leak) -- forecasting the exact same month
 
 ## October 2026 Forecast
 ### DSTM vs. EESN, side by side
@@ -222,8 +301,8 @@ plt.show()
 #| label: dstm-vs-eesn-mean
 #| fig-align: center
 #| out-width: 95%
-from EESN_slide_code import plot_dstm_vs_eesn_forecast_mean
-fig = plot_dstm_vs_eesn_forecast_mean()
+from EESN_slide_code import plot_dstm_vs_tpdm_forecast_mean
+fig = plot_dstm_vs_tpdm_forecast_mean()
 plt.show()
 ```
 
@@ -234,8 +313,8 @@ plt.show()
 #| label: eesn-nino34-op
 #| fig-align: center
 #| out-width: 65%
-from EESN_slide_code import plot_eesn_nino34_operational
-fig = plot_eesn_nino34_operational()
+from EESN_slide_code import plot_tpdm_nino34_operational
+fig = plot_tpdm_nino34_operational()
 plt.show()
 ```
 
@@ -243,15 +322,15 @@ plt.show()
 ### Niño 3.4 -- the honest picture
 
  - 2026 became a strong El Niño; every point forecast here undershoots the real outcome
- - DSTM's wider, fully-propagated posterior interval still reaches it
- - The leaky-integration EESN's ensemble spread is noticeably wider than a non-leaky fit would give -- it closes much of the gap, but still falls short at the 90% level
+ - DSTM's wider, fully-propagated posterior interval reaches it, if only barely, at the 95% level
+ - TPDM EESN's point forecast ($1.47$) lands closer to the true value than this course's own leaky covariance-PCA EESN did ($1.05$), despite using **no** leaky integration at all -- but its ensemble spread still falls short of the true value at the 90% level
 
 ## October 2026 Forecast
 ### Niño 3.4 -- why the gap?
 
  - Both trained identically: through April 2026, no later information, same $h=6$ lead
  - DSTM: uncertainty from a *fitted* $\boldsymbol\Sigma_\eta$, with genuine parameter uncertainty from full Bayesian inference
- - EESN: uncertainty from how much 500 random reservoirs disagree with each other -- leaking rate $\lambda=0.6$ widens this spread substantially, but it is still a more mechanical notion than DSTM's fully propagated posterior
+ - TPDM EESN: uncertainty from how much 500 random reservoirs disagree with each other -- with no leaky integration here, that spread comes entirely from the TPDM basis's own extremes-focus, not from any smoothing term
  - Neither model's best guess sees a once-in-a-generation acceleration coming at $h=6$ with no 2026 conditioning -- but only DSTM's interval was wide enough to leave the door open
 
 ## October 2026 Forecast
@@ -260,20 +339,21 @@ plt.show()
 The single Oct 2026 comparison is one target from one origin. Walking the SAME fit forward across every origin from Jul 2025 through Oct 2026 -- each an independent, real-data $h=6$ forecast, no forecast chaining -- gives the whole trajectory:
 
 ```{python}
-#| label: official-rollout
+#| label: tpdm-rollout-res
 #| fig-align: center
 #| out-width: 95%
-from EESN_slide_code import plot_official_rollout
-fig = plot_official_rollout()
+from EESN_slide_code import plot_tpdm_rollout
+fig = plot_tpdm_rollout()
 plt.show()
 ```
 
 ## October 2026 Forecast
 ### D-EESN actually leads early on
 
- - Jan-Jul 2026: **EESN's point forecast tracks the true build-up more closely than DSTM's** -- DSTM's mean stays flat or even dips negative through April while Niño 3.4 is already climbing past $0.5$
+ - Jan-Jul 2026: **TPDM EESN's point forecast tracks the true build-up more closely than DSTM's** -- DSTM's mean stays flat or even dips negative through April while Niño 3.4 is already climbing past $0.5$
  - Aug-Oct 2026: DSTM catches up and overtakes as the build-up accelerates further, consistent with the single Oct-2026 point shown earlier
- - The leaky-integration term is doing real work here -- it is specifically what lets EESN's mean start rising in Feb-Mar instead of staying flat like a non-leaky fit would
+ - It does this with **no leaky integration at all**: the TPDM basis's own extremes-focus -- built from only the most extreme months to begin with -- supplies the early responsiveness that a leaky reservoir recurrence gave to the covariance-PCA basis
+ - A leaky re-tune specifically for TPDM confirms this: it only nudges the result slightly, and the grid's own top picks keep pulling back toward $\lambda=1$ (no leak) -- the strength comes from the *basis*, not from leaky integration
 
 ## Takeaway
 ### One template, two process models
@@ -290,81 +370,5 @@ plt.show()
 
  - Both slot into the same data model / process model / parameter model recipe from Day 1 -- only the process model box changes
  - Checking a result against an independently-built model, on independent data, is one of the best tools for trusting -- or catching problems with -- either one
- - Here it surfaced something concrete: on the same October-2026 forecast, the DSTM's fully Bayesian uncertainty reached the true outcome; a leaky-integration EESN closes much of that gap but its ensemble spread still falls short
+ - Here it surfaced something concrete: on the same October-2026 forecast, the DSTM's fully Bayesian uncertainty reached the true outcome; TPDM EESN closes much of that gap but its ensemble spread still falls short
  - Flexibility and nonlinearity aren't free, and a method's honesty about what it doesn't know can matter as much as its point forecast
-
-## Potential Remedies
-### Combining TPDM with leaky integration
-
-Two separate improvements explored in this investigation, never tried together:
-
- - **TPDM** (Cooley & Thibaud, 2019): an extremes-focused basis built from only the $k=100$ most extreme historical months by spatial radial norm, instead of ordinary covariance PCA. The strongest basis choice found on its own -- $p=5$ TPDM beats covariance PCA $p=10$ on rolling MSE and the Oct 2026 point ($0.145$ vs.\ $0.251$; $1.47$ vs.\ $1.19$), and roughly ties it on rolling skill ($2.6\times$ vs.\ $2.6\times$)
- - **Leaky integration** ($\lambda=0.6$): this section's own result, traded some rolling skill for more responsiveness
-
- Question: do the two combine, or does one undo the other?
-
-## Potential Remedies
-### DSTM vs. covariance PCA vs. TPDM
-
-Same 79 rolling origins, same Apr2026-trained design, same shared extreme-month definition, for all three:
-
-```{python}
-#| label: three-way-metrics
-#| fig-align: center
-#| out-width: 90%
-from EESN_slide_code import plot_three_way_metrics
-fig = plot_three_way_metrics()
-plt.show()
-```
-
-## Potential Remedies
-### And on the single Oct 2026 point
-
-```{python}
-#| label: three-way-oct2026
-#| fig-align: center
-#| out-width: 75%
-from EESN_slide_code import plot_three_way_oct2026
-fig = plot_three_way_oct2026()
-plt.show()
-```
-
- - TPDM beats this course's own covariance-PCA EESN on every metric shown, rolling and operational alike
- - DSTM still leads on the single Oct 2026 point -- the one place its fully-propagated Bayesian uncertainty has an edge no EESN variant has matched
-
-## Potential Remedies
-### A mixed result -- and a re-tune that confirms it
-
- - TPDM alone (no leak) remains the single strongest configuration found in this whole investigation -- better on every metric at once than either leaky variant
- - Adding $\lambda=0.6$ to TPDM *improves* rolling skill over the covariance-PCA-plus-leak combination ($1.9\times$ vs. $1.8\times$) but *reduces* responsiveness to the actual 2026 build-up (Oct 2026 point $0.75$, further from $3.28$ than $1.05$)
- - **Re-tuned** $(\delta,\lambda,\text{ridge})$ specifically for TPDM (same tail-weighted grid as covariance PCA): best leaky candidate only moves the needle slightly ($\delta=0.3$: skill $2.0\times$, point $1.04$) -- the grid's own top picks keep pulling back toward $\lambda=1$ (no leak)
- - Conclusion: TPDM's strength comes from the *basis*, not from needing leaky integration -- it's already built from only the most extreme months, so the smoothing that helps covariance PCA has little left to add here
-
-## Potential Remedies
-### So what's the actual remedy?
-
-**TPDM $p=5$, $\lambda=1.0$ (no leak)**: wins on rolling MSE and the Oct 2026 point, and is at least as good on rolling skill too -- beats this course's leaky choice ($2.6\times$ vs.\ $1.8\times$), ties the non-leaky baseline ($2.6\times$).
-
- - It isn't disqualified the way other promising-looking configs in this investigation have been: it was checked both ways (rolling *and* the single operational point) and wins or ties both, unlike the known TPDM-$p{=}1$ / GRU-readout collapses flagged earlier
- - **Recommendation**: TPDM $p=5$, $\lambda=1.0$ is the strongest D-EESN configuration this investigation has produced -- a genuine candidate to replace this course's default covariance-PCA choice
-
-## Potential Remedies
-### TPDM, walked forward
-
-The same Jul2025-Oct2026 walk-forward design as before, now for TPDM $p=5,\lambda=1.0$ in place of covariance-PCA+leak:
-
-```{python}
-#| label: tpdm-rollout
-#| fig-align: center
-#| out-width: 95%
-from EESN_slide_code import plot_tpdm_rollout
-fig = plot_tpdm_rollout()
-plt.show()
-```
-
-## Potential Remedies
-### TPDM leads even longer than the leaky fit did
-
- - TPDM's point forecast tracks the true build-up more closely than DSTM's for Jan-Jul 2026 -- one month longer than covariance-PCA+leak managed (Jan-Jun)
- - It does this with **no leaky integration at all**: the TPDM basis's own extremes-focus supplies the early responsiveness that leak=0.6 had to be added to get out of covariance PCA
- - DSTM still overtakes Aug-Oct as the build-up keeps accelerating -- the same honest limitation as every D-EESN variant in this investigation
