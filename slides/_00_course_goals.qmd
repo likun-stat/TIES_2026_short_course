@@ -1,11 +1,16 @@
 # Course goals
 
-::: {style="font-size: 0.8em;"}
 By the end of the course, students should be able to:
 
 1. Express a spatio-temporal problem as a data model, process model, and parameter model.
 2. Explain how measurement uncertainty, process uncertainty, and parameter uncertainty affect forecasts.
+<<<<<<< HEAD
 3. Specify a linear dynamic model and a nonlinear neural model for spatial SST anomalies.
 4. Fit or run these two models and generate forecasts with uncertainty.
 5. Evaluate forecasts against simple baselines/metrics and compare with true information from the test period.
 :::
+=======
+3. Specify a simple dynamic model for spatial SST anomalies.
+4. Fit or run that model and generate forecasts with uncertainty.
+5. Evaluate forecasts against simple baselines without leaking information from the test period.
+>>>>>>> 65d2e23cbfaaae4bdb1e13070ba02255eecaceca

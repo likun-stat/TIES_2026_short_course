@@ -237,6 +237,15 @@ $$
 where $\boldsymbol{\theta}_p \equiv \lambda$ is the diffusion coefficient.
 Assume boundary conditions $Y_t(0) = b_0$ and $Y_t(L) = b_L$ and initial condition $Y_0(x) = 0$.
 
+```{python}
+#| label: diffusion-example
+#| fig-align: center
+#| out-width: 80%
+#| fig-dpi: 200
+fig = plot_diffusion()
+plt.show()
+```
+
 
 
 ## Example 2 - PDE Dynamics
@@ -266,12 +275,15 @@ $$
 
 Define
 
-- $\theta_1(x) = 1 - 2\lambda \frac{\Delta t}{\Delta x^2}$
-- $\theta_2(x) = \lambda \frac{\Delta t}{\Delta x^2}$
+- $\theta_1 = 1 - 2\lambda \frac{\Delta t}{\Delta x^2}$
+- $\theta_2 = \lambda \frac{\Delta t}{\Delta x^2}$
 
 Then
 
 $Y_{t + \Delta t}(x) \simeq \theta_1 Y_{t}(x) + \theta_2(Y_t(x + \Delta x) + Y_t(x - \Delta x))$
+
+
+
 
 
 ## Example 2 - PDE Dynamics
@@ -288,9 +300,9 @@ $$
 \end{bmatrix}
 \simeq
 \begin{bmatrix}
-    \theta_1(x_1) Y_{t}(x_1) + \theta_2(x_1)Y_t(x_2) + \theta_2(x_1)Y_t(x_0) \\
-    \theta_1(x_2) Y_{t}(x_2) + \theta_2(x_2)Y_t(x_3) + \theta_2(x_2)Y_t(x_1) \\
-    \theta_1(x_3) Y_{t}(x_3) + \theta_2(x_3)Y_t(x_4) + \theta_2(x_3)Y_t(x_2)
+    \theta_1 Y_{t}(x_1) + \theta_2 Y_t(x_2) + \theta_2 Y_t(x_0) \\
+    \theta_1 Y_{t}(x_2) + \theta_2 Y_t(x_3) + \theta_2 Y_t(x_1) \\
+    \theta_1 Y_{t}(x_3) + \theta_2 Y_t(x_4) + \theta_2 Y_t(x_2)
 \end{bmatrix}
 \end{align*}
 $$
@@ -309,9 +321,9 @@ $$
 \end{bmatrix}
 \simeq
 \begin{bmatrix}
-    \theta_1(x_1) & \theta_2(x_1) & 0             \\
-    \theta_2(x_2) & \theta_1(x_2) & \theta_2(x_2) \\
-    0             & \theta_2(x_3) & \theta_1(x_3)
+    \theta_1 & \theta_2 & 0        \\
+    \theta_2 & \theta_1 & \theta_2 \\
+    0        & \theta_2 & \theta_1
 \end{bmatrix}
 \begin{bmatrix}
     Y_t(x_1) \\
@@ -320,9 +332,9 @@ $$
 \end{bmatrix}
 +
 \begin{bmatrix}
-    \theta_2(x_1) & 0             \\
-    0             & 0             \\
-    0             & \theta_2(x_3)
+    \theta_2 & 0        \\
+    0        & 0        \\
+    0        & \theta_2
 \end{bmatrix}
 \begin{bmatrix}
     b_0 \\
@@ -340,6 +352,8 @@ $$
 $$
 
 where $\boldsymbol{M}^{(b)}(\lambda)$ is the boundary propagator matrix and $\boldsymbol{b} \equiv (b_0, b_L)'$.
+
+
 
 
 ## Example 2 - PDE Dynamics
