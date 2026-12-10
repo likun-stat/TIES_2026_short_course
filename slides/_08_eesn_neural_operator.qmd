@@ -288,21 +288,39 @@ plt.show()
 
 Two separate improvements explored in this investigation, never tried together:
 
- - **TPDM** (Cooley & Thibaud, 2019): an extremes-focused basis built from only the $k=100$ most extreme historical months by spatial radial norm, instead of ordinary covariance PCA. Already the single best basis choice found on its own -- $p=5$ TPDM beats covariance PCA $p=10$ on every metric at once (rolling skill $4.0\times$ vs. $2.6\times$, Oct 2026 point $1.41$ vs. $1.19$)
+ - **TPDM** (Cooley & Thibaud, 2019): an extremes-focused basis built from only the $k=100$ most extreme historical months by spatial radial norm, instead of ordinary covariance PCA. The strongest basis choice found on its own -- $p=5$ TPDM beats covariance PCA $p=10$ on rolling MSE and the Oct 2026 point ($0.145$ vs.\ $0.251$; $1.47$ vs.\ $1.19$), and roughly ties it on rolling skill ($2.6\times$ vs.\ $2.6\times$)
  - **Leaky integration** ($\lambda=0.6$): this section's own result, traded some rolling skill for more responsiveness
 
  Question: do the two combine, or does one undo the other?
 
 ## Potential Remedies
+### DSTM vs. covariance PCA vs. TPDM
 
-| Configuration | Rolling MSE | Rolling skill | Oct 2026 point |
-|---|---|---|---|
-| Cov. PCA $p{=}10,\lambda{=}1.0$ (baseline) | 0.251 | $2.6\times$ | 1.19 |
-| Cov. PCA $p{=}10,\lambda{=}0.6$ (this course) | 0.251 | $1.8\times$ | 1.05 |
-| TPDM $p{=}5,\lambda{=}1.0$ (archived) | 0.137 | $4.0\times$ | 1.41 |
-| TPDM $p{=}5,\lambda{=}0.6$ (untuned) | 0.197 | $1.9\times$ | 0.75 |
-| TPDM $p{=}5,\lambda{=}0.6$ (re-tuned $\delta$) | 0.196 | $2.0\times$ | 1.04 |
-| **True Niño 3.4** | -- | -- | **3.28** |
+Same 79 rolling origins, same Apr2026-trained design, same shared extreme-month definition, for all three:
+
+```{python}
+#| label: three-way-metrics
+#| fig-align: center
+#| out-width: 90%
+from EESN_slide_code import plot_three_way_metrics
+fig = plot_three_way_metrics()
+plt.show()
+```
+
+## Potential Remedies
+### And on the single Oct 2026 point
+
+```{python}
+#| label: three-way-oct2026
+#| fig-align: center
+#| out-width: 75%
+from EESN_slide_code import plot_three_way_oct2026
+fig = plot_three_way_oct2026()
+plt.show()
+```
+
+ - TPDM beats this course's own covariance-PCA EESN on every metric shown, rolling and operational alike
+ - DSTM still leads on the single Oct 2026 point -- the one place its fully-propagated Bayesian uncertainty has an edge no EESN variant has matched
 
 ## Potential Remedies
 ### A mixed result -- and a re-tune that confirms it
@@ -311,3 +329,32 @@ Two separate improvements explored in this investigation, never tried together:
  - Adding $\lambda=0.6$ to TPDM *improves* rolling skill over the covariance-PCA-plus-leak combination ($1.9\times$ vs. $1.8\times$) but *reduces* responsiveness to the actual 2026 build-up (Oct 2026 point $0.75$, further from $3.28$ than $1.05$)
  - **Re-tuned** $(\delta,\lambda,\text{ridge})$ specifically for TPDM (same tail-weighted grid as covariance PCA): best leaky candidate only moves the needle slightly ($\delta=0.3$: skill $2.0\times$, point $1.04$) -- the grid's own top picks keep pulling back toward $\lambda=1$ (no leak)
  - Conclusion: TPDM's strength comes from the *basis*, not from needing leaky integration -- it's already built from only the most extreme months, so the smoothing that helps covariance PCA has little left to add here
+
+## Potential Remedies
+### So what's the actual remedy?
+
+**TPDM $p=5$, $\lambda=1.0$ (no leak)**: wins on rolling MSE and the Oct 2026 point, and is at least as good on rolling skill too -- beats this course's leaky choice ($2.6\times$ vs.\ $1.8\times$), ties the non-leaky baseline ($2.6\times$).
+
+ - It isn't disqualified the way other promising-looking configs in this investigation have been: it was checked both ways (rolling *and* the single operational point) and wins or ties both, unlike the known TPDM-$p{=}1$ / GRU-readout collapses flagged earlier
+ - **Recommendation**: TPDM $p=5$, $\lambda=1.0$ is the strongest D-EESN configuration this investigation has produced -- a genuine candidate to replace this course's default covariance-PCA choice
+
+## Potential Remedies
+### TPDM, walked forward
+
+The same Jul2025-Oct2026 walk-forward design as before, now for TPDM $p=5,\lambda=1.0$ in place of covariance-PCA+leak:
+
+```{python}
+#| label: tpdm-rollout
+#| fig-align: center
+#| out-width: 95%
+from EESN_slide_code import plot_tpdm_rollout
+fig = plot_tpdm_rollout()
+plt.show()
+```
+
+## Potential Remedies
+### TPDM leads even longer than the leaky fit did
+
+ - TPDM's point forecast tracks the true build-up more closely than DSTM's for Jan-Jul 2026 -- one month longer than covariance-PCA+leak managed (Jan-Jun)
+ - It does this with **no leaky integration at all**: the TPDM basis's own extremes-focus supplies the early responsiveness that leak=0.6 had to be added to get out of covariance PCA
+ - DSTM still overtakes Aug-Oct as the build-up keeps accelerating -- the same honest limitation as every D-EESN variant in this investigation

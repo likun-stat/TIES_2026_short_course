@@ -59,6 +59,8 @@ _dstm = np.load(ROOT / "results" / "dstm_p10_tau6_oct2026_forecast.npz")
 _dstm_rolling = np.load(ROOT / "results" / "dstm_rolling_oct2026.npz")
 _tail_weight = np.load(ROOT / "results" / "tail_weight_illustration.npz")
 _rollout = np.load(ROOT / "results" / "official_rollout_jan2026_apr2027.npz")
+_tpdm_rollout = np.load(ROOT / "results" / "tpdm_rollout_jan2026_apr2027.npz")
+_three_way = np.load(ROOT / "results" / "final_three_way_comparison.npz")
 
 K = int(_cache["K"])
 Phi = _cache["Phi"]                      # (m, K)
@@ -198,6 +200,38 @@ def plot_official_rollout(figsize=(12, 4.5), highlight_months=6):
     return fig
 
 
+# ---------------------------------------------------------------- TPDM walk-forward rollout, Jan2026-Apr2027
+def plot_tpdm_rollout(figsize=(12, 4.5), highlight_months=7):
+    """Same walk-forward design as plot_official_rollout, for the
+    recommended TPDM configuration (p=5, no leak) instead of
+    covariance-PCA+leak=0.6. `highlight_months` shades the months where
+    TPDM's point forecast tracks the build-up more closely than DSTM's."""
+    times = _tpdm_rollout["target_times"].astype("datetime64[D]")
+    tpdm_mean, tpdm_lo, tpdm_hi = _tpdm_rollout["tpdm_mean"], _tpdm_rollout["tpdm_lo"], _tpdm_rollout["tpdm_hi"]
+    nino_obs, n_obs = _tpdm_rollout["nino_obs"], int(_tpdm_rollout["n_obs_targets"])
+    dstm_times = _tpdm_rollout["dstm_times"].astype("datetime64[M]")
+    dstm_mean, dstm_lo, dstm_hi = _tpdm_rollout["dstm_mean"], _tpdm_rollout["dstm_lo"], _tpdm_rollout["dstm_hi"]
+
+    month_name = pd.Timestamp(times[highlight_months - 1]).strftime("%b")
+    fig, ax = plt.subplots(figsize=figsize, constrained_layout=True)
+    ax.axvspan(times[0], times[highlight_months - 1], color="C2", alpha=0.10, lw=0,
+               label=f"TPDM tracks closer (Jan-{month_name} 2026)")
+    ax.fill_between(dstm_times, dstm_lo, dstm_hi, color="C1", alpha=0.18, label="DSTM 95% interval")
+    ax.plot(dstm_times, dstm_mean, color="C1", lw=2, ls="--", label="DSTM forecast mean (p=10, h=6)")
+    ax.fill_between(times, tpdm_lo, tpdm_hi, color="C2", alpha=0.25, label="TPDM D-EESN 95% interval")
+    ax.plot(times, tpdm_mean, color="C2", lw=2, label="TPDM D-EESN forecast mean (p=5, h=6, no leak)")
+    ax.plot(times[:n_obs], nino_obs, "o-", color="k", ms=5, lw=1.3, label="Observed")
+    ax.axvspan(times[n_obs - 1], times[-1], color="0.5", alpha=0.10, lw=0, label="No observations yet")
+    ax.axhline(0, color="k", lw=0.5)
+    ax.set_ylabel("Niño 3.4 anomaly (°C)")
+    ax.legend(frameon=False, loc="upper left", fontsize=9.5, ncol=2)
+    ax.grid(axis="y", color="#d9d9d9", linewidth=0.7)
+    ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    return fig
+
+
 # ---------------------------------------------------------------- rolling skill
 def plot_eesn_rolling_skill(figsize=(10, 2.5)):
     """TIES EESN's rolling 79-origin Nino3.4 skill check (2019-2025) --
@@ -243,6 +277,60 @@ def plot_eesn_vs_dstm_skill(figsize=(8, 2.2)):
     ax.set_xticklabels(metrics)
     ax.set_ylabel("°C (or °C²)")
     ax.legend(frameon=False, fontsize=11)
+    ax.grid(axis="y", color="#d9d9d9", linewidth=0.7)
+    ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    fig.tight_layout()
+    return fig
+
+
+# ---------------------------------------------------------------- final three-way comparison
+_TW_COLORS = {"DSTM": "C1", "Cov. PCA EESN": "C0", "TPDM EESN": "C2"}
+
+def plot_three_way_metrics(figsize=(9, 3.4)):
+    """Grouped bar comparison, all under the identical Apr2026-trained
+    design and the same 79 rolling origins / shared extreme-month
+    definition: DSTM vs. this course's covariance-PCA EESN (leak=0.6) vs.
+    the recommended TPDM EESN (p=5, leak=1.0)."""
+    models = list(_three_way["models"])
+    metrics = ["MSE", "CRPS", "MAE\n(extreme)", "CRPS\n(extreme)"]
+    keys = ["rolling_mse", "rolling_crps", "rolling_mae_extreme", "rolling_crps_extreme"]
+    x = np.arange(len(metrics))
+    width = 0.26
+    fig, ax = plt.subplots(figsize=figsize)
+    for i, model in enumerate(models):
+        vals = [float(_three_way[k][i]) for k in keys]
+        ax.bar(x + (i - 1) * width, vals, width, label=model, color=_TW_COLORS[model])
+    ax.set_xticks(x)
+    ax.set_xticklabels(metrics)
+    ax.set_ylabel("°C (or °C²)")
+    ax.legend(frameon=False, fontsize=10, loc="upper right")
+    ax.grid(axis="y", color="#d9d9d9", linewidth=0.7)
+    ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    fig.tight_layout()
+    return fig
+
+
+def plot_three_way_oct2026(figsize=(7, 2.5)):
+    """October 2026 point forecast (median), same three models, with the
+    true observed value marked."""
+    models = list(_three_way["models"])
+    vals = [float(v) for v in _three_way["oct2026_median"]]
+    true_val = float(_three_way["oct2026_true"])
+
+    fig, ax = plt.subplots(figsize=figsize)
+    colors = [_TW_COLORS[m] for m in models]
+    ax.bar(range(len(models)), vals, color=colors, width=0.55)
+    ax.axhline(true_val, color="k", lw=1.8, ls="--")
+    ax.text(len(models) - 0.4, true_val + 0.08, f"True Niño 3.4 = {true_val:.2f}",
+            ha="right", va="bottom", fontsize=10.5, fontweight="bold")
+    ax.set_xticks(range(len(models)))
+    ax.set_xticklabels(models, fontsize=11)
+    ax.axhline(0, color="k", lw=0.5)
+    ax.set_ylabel("Niño 3.4, Oct 2026 (°C)")
     ax.grid(axis="y", color="#d9d9d9", linewidth=0.7)
     ax.set_axisbelow(True)
     for side in ("top", "right"):

@@ -15,6 +15,7 @@ Some sub-goals are:
  - Data assimilation
  - Emulation (physical model or data)
  - Design of space-time monitoring networks
+ - Weather nowcasting/forecasting
 
 
 ## Spatio-temporal data
