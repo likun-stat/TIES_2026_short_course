@@ -1,3 +1,11 @@
 # Estimation
 
 ## Estimation
+### How the linear DSTM is fit
+
+Implemented in **Stan**, sampled with Hamiltonian Monte Carlo (the No-U-Turn sampler) -- not Gibbs or Metropolis-Hastings.
+
+ - Jointly samples the parameters ($\boldsymbol{M}_{\alpha}$, $\boldsymbol{Q}_{\gamma}$, $\sigma^2_{\epsilon}$) *and* the latent states $\boldsymbol{\alpha}_{\tau+1:T}$ -- a full Bayesian fit, not a two-step plug-in
+ - A computational trick, not an approximation: since $\boldsymbol{\Phi}_{\alpha}$ has orthonormal columns, the $m$-dimensional data likelihood reduces exactly to the projected coefficients $\boldsymbol{\Phi}_{\alpha}'\boldsymbol{Z}_t$ plus one scalar -- the sum of squares orthogonal to $\text{span}(\boldsymbol{\Phi}_{\alpha})$
+ - 4 chains $\times$ 1,000 warmup + 1,000 sampling draws (4,000 posterior draws total), initialized at a quick least-squares estimate of $\boldsymbol{M}_{\alpha}$ rather than Stan's default random start, to speed convergence
+ - Checked the usual way: $\hat R$, effective sample size, and trace plots across chains

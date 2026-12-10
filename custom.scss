@@ -15,6 +15,21 @@ $presentation-h3-font-size: 1.15em;
   height: auto;
 }
 
+// "Deep Ensemble Echo State Networks (D-EESN)" wraps to two lines at the
+// default title size -- shrink just this section's h2 so it fits on one.
+#deep-ensemble-echo-state-networks-d-eesn h2,
+#deep-ensemble-echo-state-networks-d-eesn-1 h2,
+#deep-ensemble-echo-state-networks-d-eesn-2 h2,
+#deep-ensemble-echo-state-networks-d-eesn-3 h2,
+#deep-ensemble-echo-state-networks-d-eesn-4 h2,
+#deep-ensemble-echo-state-networks-d-eesn-5 h2,
+#deep-ensemble-echo-state-networks-d-eesn-6 h2,
+#deep-ensemble-echo-state-networks-d-eesn-7 h2,
+#deep-ensemble-echo-state-networks-d-eesn-8 h2,
+#deep-ensemble-echo-state-networks-d-eesn-9 h2 {
+  font-size: 0.85em;
+}
+
 .bordered-table table {
   border-top: 2px solid black;
   border-bottom: 2px solid black;

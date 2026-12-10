@@ -23,14 +23,14 @@ Some sub-goals are:
 #### Time series
 
  - Univariate/multivariate sequential data as a random process
- - Observed at regular or irregular intervals
- - Can be defined in continuous or discrete time, or time itself is random (point process)
+     * Observed at regular or irregular intervals
+     * Can be defined in continuous or discrete time, or time itself is random (point process)
 
 
 #### Spatial data
 
  - Temporal aggregate or temporally frozen state ("snapshot")
- - Random according to either *geostatistical*, *areal (lattice)*, or *point process* 
+     * Random according to either *geostatistical*, *areal (lattice)*, or *point process* 
  - Can also be univariate/multivariate 
 
 
@@ -53,20 +53,49 @@ Some sub-goals are:
 
 
 ## Dynamic Space-Time Modeling
-#### What is "Dynamic Modeling" in Dynamic Space-Time Modeling
+#### What makes a space–time model dynamic?
+
+A rain cell moves east at 40 km/h. Where do we expect the radar echo to peak in 30 minutes?
+
+:::: {.columns}
+
+::: {.column width="50%"}
+**Descriptive models specify space–time dependence directly.** In a Gaussian process, we specify a mean and covariance and forecast by conditioning on observations. For example,
+
+$$
+C(\mathbf h,u)=c(\|\mathbf h\|,|u|).
+$$
+
+With this covariance and a constant mean, a single reading at the peak gives [**identical forecasts 20 km east and west**]{style="color: #0aa192;"}.
+:::
+
+::: {.column width="50%"}
+**Dynamic space–time models specify how the spatial field evolves.** The <u>evolution</u> induces dependence across locations and times. For example, transport at velocity $\mathbf v$ gives
+
+$$
+Y(\mathbf s,t+u)=Y(\mathbf s-\mathbf v u,t)+\eta(\mathbf s,t+u).
+$$
+
+The forecast peak moves [**20 km east**]{style="color: #0aa192;"}. The mean-zero innovation $\eta$ allows changes in intensity.
+:::
+
+::::
+
+*Which parts of the evolution can we specify from physics, and which can we learn from the data?*
+
+## How to make a space–time model dynamic?
 
 The idea that we build statistical models that describe (probabilistically or mechanistically) how a spatial process changes through time.
 
- - Is there a function that adequately describes the space/time/space-time evolution of a process?
-   - Invasive bird population, snow accumulation/melt, infections disease, etc.
- - What if we know something evolves but not the function? How can we parameterize the "unknown"?
+ - Invasive bird population, snow accumulation/melt, infections disease, etc.
+ - How can we parameterize the "dynamics"?
 
 
 Have the mindset of trying to connect the data to real-world processes.
 
  - How a scientist might try to rationalize a phenomena?
  - Helps establish the "why" question.
-   - Why does XXXX happen/evolve/change/relate/...?
+   * Why does XXXX happen/evolve/change/relate/...?
 
 
 

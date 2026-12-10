@@ -137,7 +137,7 @@ plt.show()
 ### A real, independent check
 
  - A 79-origin rolling test block (2019-2025) never trained on -- first question: does the model actually beat naive persistence?
- - Second question: how does it compare to an independently-built model -- Josh's DSTM -- on the exact same origins?
+ - Second question: how does it compare to an independently-built model -- Bayesian DSTM -- on the exact same origins?
 
 ## Validation
 ### Rolling Niño 3.4 skill
@@ -153,7 +153,7 @@ plt.show()
 ```
 
 ## Validation
-### TIES EESN vs. Josh's DSTM
+### D-EESN vs. Bayesian DSTM
 
 ```{python}
 #| label: eesn-vs-dstm
@@ -200,10 +200,10 @@ plt.show()
 ```
 
 ## October 2026 Forecast
-### DSTM vs. EESN, side by side
+### DSTM vs. D-EESN, side by side
 
  - Same course, same operational design (origin = April 2026, $h=6$)
- - Josh's linear DSTM ($p=10$) vs.\ this EESN ($p=10$) -- forecasting the exact same month
+ - Bayesian linear DSTM ($p=10$) vs.\ this EESN ($p=10$) -- forecasting the exact same month
 
 ## October 2026 Forecast
 ### DSTM vs. EESN, side by side
