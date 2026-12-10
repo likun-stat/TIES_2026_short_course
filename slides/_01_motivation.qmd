@@ -187,7 +187,7 @@ $$ \prod_t [\boldsymbol{Z}_t | \boldsymbol{Y}_t] [\boldsymbol{Y}_t | f(\boldsymb
 
 ## Some Preliminary Notation
 
-Let $\{Z_t(\boldsymbol{s}): \boldsymbol{s} \in D_s; \, t = 1, 2, \ldots \}$ denote some data at spatial locations $\{\boldsymbol{s}_i: i = 1, \ldots, m \}$ and times $t = 1, \ldots, T$.
+Let $\{Z_t(\boldsymbol{s}): \boldsymbol{s} \in \mathcal{D}; \, t = 1, 2, \ldots \}$ denote some data at spatial locations $\{\boldsymbol{s}_i: i = 1, \ldots, m \}$ and times $t = 1, \ldots, T$.
 
 
 For now, don't worry about the spatial domain, spatial dimension, or discrete vs. continuous time.
@@ -319,28 +319,32 @@ Empirical Orthogonal Functions (EOFs):
 Recall, for a symmetric and non-negative definite matrix, say the covariance matrix $\boldsymbol{C}^{(0)}$, PCA decomposes the matrix as
 $$
 \begin{align}
-   \boldsymbol{C}^{(0)} = \boldsymbol{\Psi}\boldsymbol{\Lambda}\boldsymbol{\Psi}'
+   \boldsymbol{C}^{(0)} = \boldsymbol{\Phi}\boldsymbol{\Lambda}\boldsymbol{\Phi}'
 \end{align}
 $$
-where $\boldsymbol{\Psi}$ are spatially indexed eigenvectors and $\boldsymbol{\Lambda} = diag(\lambda_1, \ldots, \lambda_m)$ are the eigenvectors.
-The eigenvectors $\boldsymbol{\Psi}$ are termed the spatial "EOFs".
+where $\boldsymbol{\Phi}$ are spatially indexed eigenvectors and $\boldsymbol{\Lambda} = diag(\lambda_1, \ldots, \lambda_m)$ are the eigenvectors.
+The eigenvectors $\boldsymbol{\Phi}$ are termed the spatial "EOFs".
 
 
 
 ## Exploratory Methods
 ### Empirical Orthogonal Function (EOF)
 
-An equivalent definition can be derived using SVD. Let $\boldsymbol{Z}$ be the $T \times m$ matrix whose $t$th row is $(\boldsymbol{Z}_t - \widehat{\boldsymbol{\mu}}_{\text{space}})'$. Then $\boldsymbol{Z}$ can be decomposed as
+An equivalent definition can be derived using SVD. Let $\boldsymbol{Z}$ be the $T \times m$ matrix whose $t$th row is $(\boldsymbol{Z}_t - \widehat{\boldsymbol{\mu}}_{\text{space}})'$. Then $r=\operatorname{rank}(\boldsymbol Z)\leq\min(T-1,m)$.
+ and $\boldsymbol{Z}$ can be decomposed as
 $$
-\begin{align}
-   \boldsymbol{Z} = \boldsymbol{U}\boldsymbol{D}\boldsymbol{V}',
-\end{align}
+\underbrace{\boldsymbol Z}_{T\times m}
+=
+\underbrace{\boldsymbol U}_{T\times r}
+\underbrace{\boldsymbol D}_{r\times r}
+\underbrace{\boldsymbol V'}_{r\times m}.
 $$
-with $\boldsymbol{\Psi} = \boldsymbol{V}$ the spatial EOFs and $\sqrt{T-1} \, \boldsymbol{U}$ the normalized principal component time series.
+with $\boldsymbol{\Phi} = \boldsymbol{V}\in \mathbb{R}^{m\times r}$ the spatial EOFs and $(T-1)^{1/2} \, \boldsymbol{U}\in \mathbb{R}^{T\times r}$ the normalized principal component time series.
 
-1. This does not require the covariance matrix $\boldsymbol{C}^{(0)}$
-2. We get the normalized PC time series and EOFs simultaneously
-3. Works for nonsymmetric matrices with $T < m$ (which causes problems for the covariance matrix)
+1. Avoids explicitly constructing the covariance matrix $\boldsymbol{C}^{(0)}$.
+2. Obtains the normalized PC time series and spatial EOFs simultaneously.
+3. Applies directly to rectangular data matrices, making it particularly
+   advantageous when $T \ll m$.
 
 
 ## Exploratory Methods

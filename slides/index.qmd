@@ -9,9 +9,11 @@ author:
     affiliation: None for this
     email: jsnowynorth@gmail.com
 date: 2026-12-08
-format: 
+format:
   revealjs:
     smaller: true
+    math:
+      config: TeX-AMS-MML_SVG
 execute:
   echo: false
   freeze: false

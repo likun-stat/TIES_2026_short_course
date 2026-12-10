@@ -15,7 +15,7 @@ $$
 
 ## Data Model: Notation
 
-Let $\{Z_t(\boldsymbol{s}): \boldsymbol{s} \in D_s; \, t = 1, 2, \ldots \}$ denote the data over some spatial domain $D_s \subset \mathbb{R}^{d}$.
+Let $\{Z_t(\boldsymbol{s}): \boldsymbol{s} \in \mathcal{D}; \, t = 1, 2, \ldots \}$ denote the data over some spatial domain $\mathcal{D} \subset \mathbb{R}^{d}$.
 
  - $d = 1$ single longitude or latitude
  - $d = 2$: longitude and latitude
@@ -36,7 +36,7 @@ $Z_t(\boldsymbol{s})$ can be multivariate: $\boldsymbol{Z}_t(\boldsymbol{s}) \in
 
 $$
 \begin{align*}
-    Z_t(\boldsymbol{s}) = H_t(\boldsymbol{Y}_t, \boldsymbol{\theta}_{d,t}, \epsilon_t(\boldsymbol{s})) \qquad \boldsymbol{s} \in D_s; \, t = 1, \ldots, T
+    Z_t(\boldsymbol{s}) = H_t(\boldsymbol{Y}_t, \boldsymbol{\theta}_{d,t}, \epsilon_t(\boldsymbol{s})) \qquad \boldsymbol{s} \in \mathcal{D}; \, t = 1, \ldots, T
 \end{align*}
 $$
 
@@ -156,7 +156,7 @@ $$
 \end{align*}
 $$
 where $h_{ij} \geq 0$ is the weight associated with observation $i$ at process location $j$, and $\sum_j h_{ij} = 1$.
-This enables a linear change-of-support.
+This enables a <u>linear change-of-support</u>.
 
 **Caution**: There are implications for the measurement covariance!
 
@@ -193,8 +193,8 @@ $$
 $$
 where $\boldsymbol{Q}_{\epsilon} \in \mathbb{R}^{m_t \times m_t}$ is the measurement-error covariance matrix.
 
- - Independent errors with constant variance: $\boldsymbol{Q}_{\epsilon} = \sigma^2_{\epsilon}\boldsymbol{I}$
- - With change-of-support, the errors are generally not independent, so $\boldsymbol{Q}_{\epsilon}$ needs more care
+ - Independent errors with constant variance: $\boldsymbol{Q}_{\epsilon} = \sigma^2_{\epsilon}\boldsymbol{I}$.
+ - With change-of-support, the errors are generally not independent, so $\boldsymbol{Q}_{\epsilon}$ needs more care.
 
 
 

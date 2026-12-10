@@ -382,7 +382,7 @@ $$
 \end{align*}
 $$
 but now assume a *spectral* representation of $\boldsymbol{Y}_t$.
-That is, expand $\boldsymbol{Y}_t$ using a complete class of spatial spectral basis vectors, denoted as $\boldsymbol{\Phi}$ (for example, the EOFs $\boldsymbol{\Psi}$), as
+That is, expand $\boldsymbol{Y}_t$ using a complete class of spatial spectral basis vectors, denoted as $\boldsymbol{\Phi}$ (for example, the EOFs), as
 $$\boldsymbol{Y}_t = \boldsymbol{\Phi}\boldsymbol{\alpha}_t,$$
 where $\boldsymbol{\alpha}_t$ are spectral coefficients.
 

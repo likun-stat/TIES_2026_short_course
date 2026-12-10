@@ -11,13 +11,16 @@
 ## Deep Ensemble Echo State Networks (D-EESN)
 ### From a fixed matrix to a flexible map
 
-The DSTM's process model:
+The DSTM's data and process model:
 
 $$
-\boldsymbol\alpha_{t+\tau} = \mathbf M \boldsymbol\alpha_t + \boldsymbol\eta_t.
+\begin{align*}
+    \boldsymbol{Z}_t & = \boldsymbol{H}_t\boldsymbol{\Phi}_{\alpha}\boldsymbol{\alpha}_{t} + \boldsymbol{\epsilon}_t \\
+    \boldsymbol{\alpha}_{t} & = \boldsymbol{M}_{\alpha}\boldsymbol{\alpha}_{t-1} + \boldsymbol{\gamma}_t,
+\end{align*}
 $$
 
- - $\mathbf M$ is a single $p\times p$ matrix: the same linear update, every time, everywhere
+ - $\mathbf M_\alpha$ is a single $p\times p$ matrix: the same linear update, every time, everywhere
  - **What if the evolution is nonlinear?**
 
 ## Deep Ensemble Echo State Networks (D-EESN)
@@ -30,21 +33,28 @@ Y_t(\mathbf s) = \text{NN}\{Y_{1:(t-1)}(D); \boldsymbol\theta(\mathbf s)\} + \ep
 $$
 
  - $Y_{1:(t-1)}(D)$: the process's own recent history
- - GRUs, Fourier neural operators, and convolutional integro-difference operators are all different choices of "NN" here
+ - Fourier neural operators (FNOs), Long short-term memory (LSTM) and convolutional integro-difference operators (CNN-IDEs) are all different choices of "NN" here
  - Here: an **Echo State Network (ESN)**
 
 ## Deep Ensemble Echo State Networks (D-EESN)
 ### What's an ESN?
-
- - **Reservoir**: a large, random, nonlinear transformation of the input history -- not trained
- - **Readout**: a linear map fit by ridge regression -- the only trained component
+ - **Reservoir**: a large, random, nonlinear transformation of the input history -- not trained. Both $\boldsymbol{W}$ (recurrent) *and* $\boldsymbol{W}^{\text{in}}$ (input, called $\boldsymbol{U}$ later in this course) are drawn once at random and fixed
+ - **Readout** ($\boldsymbol{W}^{\text{out}}$): a linear map fit by ridge regression -- the only trained component
  - Fitting = one closed-form regression. No gradient descent, no training loop
+
+![](images/esn_schematic_generic.png){fig-align="center" width="35%"}
+
+A single snapshot --- $\boldsymbol{W}$ is the same fixed matrix reused at every time step, feeding the reservoir's previous state back into itself. That's what makes it an echo **state** network, not just a random feedforward map.
+
+## Deep Ensemble Echo State Networks (D-EESN)
+### What's an ESN?
+
  - Uncertainty: draw many independent random reservoirs; the spread across them **is** the forecast uncertainty -- the same ensemble idea used elsewhere this course
 
 ## Deep Ensemble Echo State Networks (D-EESN)
 ### Why "ensemble"?
 
-A single reservoir draw is just one random, untrained nonlinear feature map. Fit the ridge readout to it and you get one point forecast -- with no sense of how uncertain it is.
+A single reservoir draw is just one random, untrained nonlinear feature map. Fit the ridge readout to it and you get one point forecast --- with no sense of how <u>uncertain</u> it is.
 
  - **No single reservoir is special**: $W$ and $U$ are drawn once from a fixed random distribution and never updated -- a different random seed gives an equally valid, but different, feature map
  - **Averaging over many draws stabilizes the point forecast** -- the same variance-reduction idea behind bagging and random-feature methods
