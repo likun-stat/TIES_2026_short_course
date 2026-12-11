@@ -13,3 +13,6 @@ dependencies:
   - ecmwf-datastores-client
   - bottleneck
   - netcdf4
+  - arviz
+  - cmdstan
+  - cmdstanpy
